@@ -311,6 +311,20 @@ test('single figure uses current checkout pricing and retains locker shipping', 
   assert.equal(s.redirects[0], 'https://secure.przelewy24.pl/trnRequest/ProductionFixture123');
   s.dom.window.close();
 });
+test('saved locker keeps the map hidden until the customer chooses to change it', () => {
+  const s = setup();
+  s.size(0, '80');
+  s.$('paczkomat-hidden').value = 'WAW123 — Testowa 1, Warszawa';
+  s.$('open-shipping-btn').click();
+  assert.equal(s.$('easypack-map').style.display, 'none');
+  assert.equal(s.$('paczkomat-map-label').hidden, true);
+  assert.equal(s.$('change-locker-btn').style.display, 'inline-block');
+  s.$('change-locker-btn').click();
+  assert.equal(s.$('easypack-map').style.display, 'block');
+  assert.equal(s.$('paczkomat-map-label').hidden, false);
+  assert.equal(s.$('change-locker-btn').style.display, 'none');
+  s.dom.window.close();
+});
 test('slow checkout shows progress, prevents duplicates and clears timers on success', async () => {
   const s = setup(); s.size(0, '32'); s.fillShipping();
   const timers = new Map();

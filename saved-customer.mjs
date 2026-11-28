@@ -26,7 +26,15 @@ if (validConfig(config)) {
       if (profile.delivery_method === 'locker') {
         fill('paczkomat-hidden', profile.delivery_destination);
         const status = document.getElementById('paczkomat-status');
-        if (status && profile.delivery_destination) status.textContent = 'Zapamiętany paczkomat: ' + profile.delivery_destination;
+        if (profile.delivery_destination) {
+          if (status) status.textContent = 'Zapamiętany paczkomat: ' + profile.delivery_destination;
+          const map = document.getElementById('easypack-map');
+          const mapLabel = document.getElementById('paczkomat-map-label');
+          const changeButton = document.getElementById('change-locker-btn');
+          if (map) map.style.display = 'none';
+          if (mapLabel) mapLabel.hidden = true;
+          if (changeButton) changeButton.style.display = 'inline-block';
+        }
       } else if (profile.delivery_method === 'address' && profile.delivery_destination) {
         const parts = profile.delivery_destination.split(',').map(part => part.trim());
         if (parts.length >= 3) {

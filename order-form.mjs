@@ -416,6 +416,7 @@ export function initOrderForm(win) {
         byId('paczkomat-hidden').value = point.name + ' — ' + point.address.line1 + ', ' + point.address.line2;
         byId('paczkomat-status').textContent = 'Wybrany paczkomat: ' + point.name + ' (' + point.address.line1 + ')';
         byId('easypack-map').style.display = 'none';
+        byId('paczkomat-map-label').hidden = true;
         byId('change-locker-btn').style.display = 'inline-block';
       });
     };
@@ -429,16 +430,24 @@ export function initOrderForm(win) {
   function isLocker() { return doc.querySelector('input[name="dostawa"]:checked').value === 'Paczkomat InPost'; }
   function updateDelivery() {
     const locker = isLocker();
+    const selectedLocker = locker && byId('paczkomat-hidden').value.trim();
     byId('address-wrap').style.display = locker ? 'none' : 'block';
     byId('locker-wrap').style.display = locker ? 'block' : 'none';
+    if (locker) {
+      byId('easypack-map').style.display = selectedLocker ? 'none' : 'block';
+      byId('paczkomat-map-label').hidden = Boolean(selectedLocker);
+      byId('change-locker-btn').style.display = selectedLocker ? 'inline-block' : 'none';
+    }
     ['ulica', 'kod', 'miasto'].forEach(id => { byId(id).required = !locker; });
     if (!busy) { clearError(); refresh(); }
-    if (locker && modal.classList.contains('active')) win.requestAnimationFrame(initGeowidgetIfNeeded);
+    if (locker && !selectedLocker && modal.classList.contains('active')) win.requestAnimationFrame(initGeowidgetIfNeeded);
   }
   doc.querySelectorAll('input[name="dostawa"]').forEach(radio => radio.addEventListener('change', updateDelivery));
   byId('change-locker-btn').addEventListener('click', () => {
     byId('easypack-map').style.display = 'block';
+    byId('paczkomat-map-label').hidden = false;
     byId('change-locker-btn').style.display = 'none';
+    initGeowidgetIfNeeded();
   });
   function openModal() {
     if (busy || completed || !validateFigures()) return;

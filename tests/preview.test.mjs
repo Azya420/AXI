@@ -62,6 +62,7 @@ test('preview renders the actual form, preserves navigation, loads public images
   assert.ok(!html.includes('data-field="sale-badge"'));
   assert.match(html, /Paczkomat InPost \(16,49 zł\)/);
   assert.match(html, /Na adres \(19,49 zł\)/);
+  assert.match(html, /id="paczkomat-map-label">Wybierz paczkomat na mapie/);
   assert.match(html, /src="order-form\.mjs\?v=[A-Za-z0-9-]+"/);
   assert.ok(!html.includes('var GA_ID'));
   assert.ok(!html.includes('googletagmanager.com'));
@@ -73,6 +74,10 @@ test('preview renders the actual form, preserves navigation, loads public images
   assert.match(checkoutConfig, /AXI_PREVIEW_MODE = true/);
   assert.match(checkoutConfig, /\/preview\/p24\/register/);
   assert.doesNotMatch(checkoutConfig, /stripe/i);
+  const savedCustomer = await (await previewResponse('/preview/saved-customer.mjs', 'GET', config)).text();
+  assert.match(savedCustomer, /map\.style\.display = 'none'/);
+  assert.match(savedCustomer, /mapLabel\.hidden = true/);
+  assert.match(savedCustomer, /changeButton\.style\.display = 'inline-block'/);
   const iconResponse = await previewResponse('/preview/account-icon.svg', 'GET', config);
   assert.equal(iconResponse.headers.get('Content-Type'), 'image/svg+xml; charset=utf-8');
   assert.match(await iconResponse.text(), /<title>Moje konto<\/title>/);
