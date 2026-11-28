@@ -160,6 +160,7 @@ test('account page supports login, password reset and logout while registration 
   assert.match(script, /signOut/);
   assert.match(script, /setProfileMenu/);
   assert.match(script, /function renderCustomerData/);
+  assert.doesNotMatch(script, /order\.title|order-title/);
   assert.match(script, /const HIDDEN_CUSTOMER_MESSAGES = new Set/);
   assert.match(script, /function visibleCustomerMessage/);
   assert.match(script, /HIDDEN_CUSTOMER_MESSAGES\.has\(message\)/);

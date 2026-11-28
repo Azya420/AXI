@@ -176,7 +176,6 @@ function renderOrders(orders, history) {
     head.className = 'customer-order-head';
     const heading = document.createElement('div');
     appendText(heading, 'p', 'order-number', order.order_number);
-    appendText(heading, 'p', 'order-title', order.title);
     head.append(heading);
     appendText(head, 'span', 'order-status', statusLabel(order.status));
     card.append(head);
@@ -298,7 +297,7 @@ if (!isValidPublicConfig(config)) {
     renderCustomerData(user, profile);
     elements.adminLink.hidden = profile?.role !== 'admin';
     const { data: orders, error: ordersError } = await supabase.from('orders')
-      .select('id,order_number,title,status,status_message,ordered_at,updated_at')
+      .select('id,order_number,status,status_message,ordered_at,updated_at')
       .order('ordered_at', { ascending: false });
     if (ordersError) {
       lastLoadedUserId = null;
