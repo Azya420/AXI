@@ -1,17 +1,17 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
 
 const STATUS_LABELS = Object.freeze({
-  new: 'Nowe zlecenie',
+  new: 'Oczekuje na płatność',
   paid: 'Płatność przyjęta',
   in_modeling: 'Tworzenie modelu 3D',
-  awaiting_approval: 'Oczekuje na akceptację',
-  approved: 'Model zaakceptowany',
+  awaiting_approval: 'Oczekiwanie na akceptację modelu',
+  approved: 'Wprowadzanie zmian do modelu',
   printing: 'Drukowanie',
-  finishing: 'Obróbka i kontrola jakości',
-  shipped: 'Wysłane',
-  completed: 'Zrealizowane',
-  cancelled: 'Anulowane'
+  shipped: 'Zamówienie wysłane',
+  cancelled: 'Zamówienie anulowane'
 });
+
+const LEGACY_STATUS_VALUES = Object.freeze({ finishing: 'printing', completed: 'shipped' });
 
 const elements = {
   loading: document.querySelector('#loading-state'),
@@ -98,6 +98,14 @@ function profileEmail(userId) {
   return profiles.find(profile => profile.id === userId)?.email || 'Nieprzypisane';
 }
 
+function normalizedStatus(value) {
+  return STATUS_LABELS[value] ? value : LEGACY_STATUS_VALUES[value] || value;
+}
+
+function statusLabel(value) {
+  return STATUS_LABELS[normalizedStatus(value)] || value;
+}
+
 function populateSelects() {
   elements.statusSelect.replaceChildren();
   for (const [value, label] of Object.entries(STATUS_LABELS)) {
@@ -129,7 +137,7 @@ function renderOrders() {
     appendText(heading, 'p', 'order-number', order.order_number);
     appendText(heading, 'p', 'order-title', order.title);
     top.append(heading);
-    appendText(top, 'span', 'status-pill', STATUS_LABELS[order.status] || order.status);
+    appendText(top, 'span', 'status-pill', statusLabel(order.status));
     card.append(top);
 
     const meta = document.createElement('div');
@@ -171,7 +179,7 @@ function startEditing(orderId) {
   elements.form.elements.customer_name.value = order.customer_name;
   elements.form.elements.customer_email.value = order.customer_email;
   elements.form.elements.user_id.value = order.user_id || '';
-  elements.form.elements.status.value = order.status;
+  elements.form.elements.status.value = normalizedStatus(order.status);
   elements.form.elements.status_message.value = order.status_message;
   elements.editorTitle.textContent = `Edytuj ${order.order_number}`;
   elements.saveButton.textContent = 'Zapisz zmiany';

@@ -1,17 +1,17 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
 
 const STATUS_LABELS = Object.freeze({
-  new: 'Nowe zlecenie',
+  new: 'Oczekuje na płatność',
   paid: 'Płatność przyjęta',
   in_modeling: 'Tworzenie modelu 3D',
-  awaiting_approval: 'Oczekuje na akceptację',
-  approved: 'Model zaakceptowany',
+  awaiting_approval: 'Oczekiwanie na akceptację modelu',
+  approved: 'Wprowadzanie zmian do modelu',
   printing: 'Drukowanie',
-  finishing: 'Obróbka i kontrola jakości',
-  shipped: 'Wysłane',
-  completed: 'Zrealizowane',
-  cancelled: 'Anulowane'
+  shipped: 'Zamówienie wysłane',
+  cancelled: 'Zamówienie anulowane'
 });
+
+const LEGACY_STATUS_VALUES = Object.freeze({ finishing: 'printing', completed: 'shipped' });
 
 const DELIVERY_LABELS = Object.freeze({
   locker: 'Paczkomat InPost',
@@ -122,6 +122,11 @@ function visibleCustomerMessage(value) {
   return HIDDEN_CUSTOMER_MESSAGES.has(message) ? '' : message;
 }
 
+function statusLabel(value) {
+  const normalized = STATUS_LABELS[value] ? value : LEGACY_STATUS_VALUES[value] || value;
+  return STATUS_LABELS[normalized] || value;
+}
+
 function setCustomerField(element, value) {
   const text = String(value || '').trim();
   element.textContent = text || 'Nie zapisano';
@@ -153,7 +158,7 @@ function renderOrders(orders, history) {
     appendText(heading, 'p', 'order-number', order.order_number);
     appendText(heading, 'p', 'order-title', order.title);
     head.append(heading);
-    appendText(head, 'span', 'order-status', STATUS_LABELS[order.status] || order.status);
+    appendText(head, 'span', 'order-status', statusLabel(order.status));
     card.append(head);
     appendText(card, 'p', 'order-date', `Data zamówienia: ${formatDate(order.ordered_at)}`);
     const orderMessage = visibleCustomerMessage(order.status_message);
@@ -174,7 +179,7 @@ function renderOrders(orders, history) {
         item.className = 'timeline-item';
         appendText(item, 'span', 'timeline-dot', '');
         const content = document.createElement('div');
-        appendText(content, 'strong', '', STATUS_LABELS[entry.status] || entry.status);
+        appendText(content, 'strong', '', statusLabel(entry.status));
         const time = appendText(content, 'time', '', formatDate(entry.created_at, true));
         time.dateTime = entry.created_at;
         const historyMessage = visibleCustomerMessage(entry.message);

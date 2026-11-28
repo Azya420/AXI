@@ -201,6 +201,14 @@ test('hidden admin panel manages assignments and statuses without embedding secr
   assert.ok(!html.includes(config.stripeKey));
   assert.ok(!html.includes(config.supabasePublishableKey));
   const script = await (await previewResponse('/preview/admin.mjs', 'GET', config)).text();
+  const statusLabels = script.match(/const STATUS_LABELS = Object\.freeze\(\{([\s\S]*?)\}\);/)?.[1] || '';
+  assert.equal((statusLabels.match(/^\s+[a-z_]+:/gm) || []).length, 8);
+  for (const label of [
+    'Oczekuje na płatność', 'Płatność przyjęta', 'Tworzenie modelu 3D',
+    'Oczekiwanie na akceptację modelu', 'Wprowadzanie zmian do modelu',
+    'Drukowanie', 'Zamówienie wysłane', 'Zamówienie anulowane'
+  ]) assert.match(statusLabels, new RegExp(label));
+  assert.doesNotMatch(statusLabels, /Obróbka i kontrola jakości|Zrealizowane|Model zaakceptowany|Nowe zlecenie/);
   assert.match(script, /profile\.role !== 'admin'/);
   assert.match(script, /from\('profiles'\)/);
   assert.match(script, /from\('orders'\)\.update/);
