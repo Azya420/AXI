@@ -104,6 +104,11 @@ test('inspection reveals an order only after server-side Przelewy24 verification
     paid: true, orderNumber: orderId, customerEmail: 'klient@example.com', customerName: 'Jan Kowalski', amount: 13449, currency: 'PLN'
   });
   assert.equal(state.order.status, 'in_modeling');
+  assert.deepEqual(
+    state.calls.filter(call => call.options.method === 'PATCH').map(call => call.body.status),
+    ['paid', 'in_modeling']
+  );
+  assert.equal(state.order.status_message, '');
 
   const pendingId = 'a1c9215c-9342-4e39-8ed1-2d9ef8ff2414';
   const pendingSession = session(pendingId);

@@ -134,18 +134,30 @@ export async function savePendingP24Order(prepared, config, supabaseFetch = fetc
 
 export async function markP24OrderPaid(sessionId, config, supabaseFetch = fetch) {
   if (!validPrivateConfig(config)) throw new Error('Supabase private configuration missing');
-  const existing = await orderByPaymentReference(config, sessionId, supabaseFetch);
-  if (!existing) throw new Error('Pending order missing');
-  if (!['new', 'paid'].includes(existing.status)) return existing;
-  const { response, body } = await writeOrder(
+  let order = await orderByPaymentReference(config, sessionId, supabaseFetch);
+  if (!order) throw new Error('Pending order missing');
+  if (!['new', 'paid'].includes(order.status)) return order;
+  const target = config.supabaseUrl + '/rest/v1/orders?id=eq.' + encodeURIComponent(order.id);
+  if (order.status === 'new') {
+    const paid = await writeOrder(
+      config,
+      target,
+      'PATCH',
+      { status: 'paid', status_message: 'Płatność testowa Przelewy24 została potwierdzona.' },
+      supabaseFetch
+    );
+    if (!paid.response.ok || !Array.isArray(paid.body) || !paid.body[0]) throw storageFailure('paid_update', paid.response, paid.body);
+    order = paid.body[0];
+  }
+  const modeling = await writeOrder(
     config,
-    config.supabaseUrl + '/rest/v1/orders?id=eq.' + encodeURIComponent(existing.id),
+    target,
     'PATCH',
-    { status: 'in_modeling', status_message: 'Płatność testowa Przelewy24 została potwierdzona.' },
+    { status: 'in_modeling', status_message: '' },
     supabaseFetch
   );
-  if (!response.ok || !Array.isArray(body) || !body[0]) throw storageFailure('paid_update', response, body);
-  return body[0];
+  if (!modeling.response.ok || !Array.isArray(modeling.body) || !modeling.body[0]) throw storageFailure('modeling_update', modeling.response, modeling.body);
+  return modeling.body[0];
 }
 
 async function verifiedP24Order(sessionId, config, p24Config, p24Fetch, supabaseFetch) {
