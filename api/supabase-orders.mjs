@@ -136,12 +136,12 @@ export async function markP24OrderPaid(sessionId, config, supabaseFetch = fetch)
   if (!validPrivateConfig(config)) throw new Error('Supabase private configuration missing');
   const existing = await orderByPaymentReference(config, sessionId, supabaseFetch);
   if (!existing) throw new Error('Pending order missing');
-  if (existing.status === 'paid') return existing;
+  if (!['new', 'paid'].includes(existing.status)) return existing;
   const { response, body } = await writeOrder(
     config,
     config.supabaseUrl + '/rest/v1/orders?id=eq.' + encodeURIComponent(existing.id),
     'PATCH',
-    { status: 'paid', status_message: 'Płatność testowa Przelewy24 została potwierdzona.' },
+    { status: 'in_modeling', status_message: 'Płatność testowa Przelewy24 została potwierdzona.' },
     supabaseFetch
   );
   if (!response.ok || !Array.isArray(body) || !body[0]) throw storageFailure('paid_update', response, body);
@@ -176,7 +176,7 @@ async function claimOrder(config, order, user, supabaseFetch) {
     config,
     config.supabaseUrl + '/rest/v1/orders?id=eq.' + encodeURIComponent(order.id),
     'PATCH',
-    { user_id: user.id, status: 'paid', status_message: 'Płatność testowa Przelewy24 została potwierdzona.' },
+    { user_id: user.id },
     supabaseFetch
   );
   if (!response.ok || !Array.isArray(body) || !body[0]) throw new Error('Supabase order claim failed');

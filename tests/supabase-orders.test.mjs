@@ -103,7 +103,7 @@ test('inspection reveals an order only after server-side Przelewy24 verification
   assert.deepEqual(await response.json(), {
     paid: true, orderNumber: orderId, customerEmail: 'klient@example.com', customerName: 'Jan Kowalski', amount: 13449, currency: 'PLN'
   });
-  assert.equal(state.order.status, 'paid');
+  assert.equal(state.order.status, 'in_modeling');
 
   const pendingId = 'a1c9215c-9342-4e39-8ed1-2d9ef8ff2414';
   const pendingSession = session(pendingId);
@@ -114,6 +114,13 @@ test('inspection reveals an order only after server-side Przelewy24 verification
 
   const tampered = await handlePreviewOrderAccount(request(sessionId.slice(0, -1) + '0'), config, p24Config, paidP24(sessionId), state.fetch);
   assert.equal(tampered.status, 400);
+
+  const progressedId = 'a2c9215c-9342-4e39-8ed1-2d9ef8ff2414';
+  const progressedSession = session(progressedId);
+  const progressedState = supabaseState(orderRecord(progressedId, progressedSession, { status: 'printing' }));
+  const progressed = await handlePreviewOrderAccount(request(progressedSession), config, p24Config, paidP24(progressedSession), progressedState.fetch);
+  assert.equal(progressed.status, 200);
+  assert.equal(progressedState.order.status, 'printing');
 });
 
 test('claim requires an authenticated account with the same email as the paid P24 order', async () => {
@@ -141,6 +148,7 @@ test('claim links the verified P24 order and saves reusable details only when se
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { claimed: true, orderNumber: orderId, remembered: true });
   assert.equal(state.order.user_id, userId);
+  assert.equal(state.order.status, 'in_modeling');
   const profileWrite = state.calls.find(call => call.url.includes('/rest/v1/profiles?'));
   assert.equal(profileWrite.body.phone, '+48600123456');
   assert.equal(profileWrite.body.delivery_method, 'locker');
