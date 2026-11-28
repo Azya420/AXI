@@ -154,6 +154,9 @@ test('account page supports login, password reset and logout while registration 
   assert.match(script, /signOut/);
   assert.match(script, /setProfileMenu/);
   assert.match(script, /function renderCustomerData/);
+  assert.match(script, /const HIDDEN_CUSTOMER_MESSAGES = new Set/);
+  assert.match(script, /function visibleCustomerMessage/);
+  assert.match(script, /HIDDEN_CUSTOMER_MESSAGES\.has\(message\)/);
   assert.match(script, /select\('role,customer_name,phone,delivery_method,delivery_destination'\)/);
   assert.match(script, /document\.createElement\('details'\)/);
   assert.match(script, /document\.createElement\('summary'\)/);

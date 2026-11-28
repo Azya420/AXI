@@ -18,6 +18,10 @@ const DELIVERY_LABELS = Object.freeze({
   address: 'Dostawa na adres'
 });
 
+const HIDDEN_CUSTOMER_MESSAGES = new Set([
+  'Płatność testowa Przelewy24 została potwierdzona.'
+]);
+
 const config = window.AXI_SUPABASE;
 const elements = {
   shell: document.querySelector('.auth-shell'),
@@ -113,6 +117,11 @@ function formatDate(value, withTime = false) {
   return new Intl.DateTimeFormat('pl-PL', withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value));
 }
 
+function visibleCustomerMessage(value) {
+  const message = String(value || '').trim();
+  return HIDDEN_CUSTOMER_MESSAGES.has(message) ? '' : message;
+}
+
 function setCustomerField(element, value) {
   const text = String(value || '').trim();
   element.textContent = text || 'Nie zapisano';
@@ -147,7 +156,8 @@ function renderOrders(orders, history) {
     appendText(head, 'span', 'order-status', STATUS_LABELS[order.status] || order.status);
     card.append(head);
     appendText(card, 'p', 'order-date', `Data zamówienia: ${formatDate(order.ordered_at)}`);
-    if (order.status_message) appendText(card, 'p', 'order-message', order.status_message);
+    const orderMessage = visibleCustomerMessage(order.status_message);
+    if (orderMessage) appendText(card, 'p', 'order-message', orderMessage);
 
     const entries = history.filter(item => item.order_id === order.id);
     if (entries.length) {
@@ -167,7 +177,8 @@ function renderOrders(orders, history) {
         appendText(content, 'strong', '', STATUS_LABELS[entry.status] || entry.status);
         const time = appendText(content, 'time', '', formatDate(entry.created_at, true));
         time.dateTime = entry.created_at;
-        if (entry.message) appendText(content, 'span', '', ` · ${entry.message}`);
+        const historyMessage = visibleCustomerMessage(entry.message);
+        if (historyMessage) appendText(content, 'span', '', ` · ${historyMessage}`);
         item.append(content);
         list.append(item);
       }
