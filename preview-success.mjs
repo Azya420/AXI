@@ -6,7 +6,7 @@ const elements = {
   confirmationMark: byId('confirmation-mark'), confirmationEyebrow: byId('confirmation-eyebrow'),
   paymentTitle: byId('payment-title'), paymentMessage: byId('payment-message'), paymentStatus: byId('payment-status'),
   accountTrigger: byId('account-trigger'), accountCard: byId('account-card'), accountStatus: byId('account-status'),
-  authArea: byId('auth-area'), successActions: byId('success-actions'), registerTab: byId('register-tab'), loginTab: byId('login-tab'),
+  authArea: byId('auth-area'), registerTab: byId('register-tab'), loginTab: byId('login-tab'),
   registerPanel: byId('register-panel'), loginPanel: byId('login-panel'), registerForm: byId('register-form'), loginForm: byId('login-form')
 };
 const sessionId = new URLSearchParams(location.search).get('sessionId') || '';
@@ -74,7 +74,7 @@ async function claim(session, rememberData) {
   const result = await api({ action: 'claim', sessionId, rememberData }, session.access_token);
   orderClaimed = true;
   elements.authArea.hidden = true;
-  elements.successActions.hidden = false;
+  elements.accountCard.hidden = true;
   elements.accountTrigger.textContent = 'Zobacz historię zamówień';
   elements.accountTrigger.setAttribute('aria-expanded', 'false');
   setStatus(result.remembered ? 'Zamówienie przypisano do konta, a dane zapisano na przyszłość.' : 'Zamówienie przypisano do konta.', 'success');

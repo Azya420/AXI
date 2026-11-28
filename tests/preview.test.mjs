@@ -159,6 +159,8 @@ test('paid preview return offers post-order registration, login and optional sav
   assert.match(script, /rememberData/);
   assert.match(script, /function revealAccount/);
   assert.match(script, /accountTrigger\.hidden = false/);
+  assert.match(script, /accountCard\.hidden = true/);
+  assert.doesNotMatch(html, /id="success-actions"/);
 });
 test('hidden admin panel manages assignments and statuses without embedding secrets', async () => {
   const response = await previewResponse('/preview/admin.html', 'GET', config);
