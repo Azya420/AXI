@@ -75,7 +75,7 @@ async function claim(session, rememberData) {
   orderClaimed = true;
   elements.authArea.hidden = true;
   elements.accountCard.hidden = true;
-  elements.accountTrigger.textContent = 'Zobacz historię zamówień';
+  elements.accountTrigger.textContent = 'Śledź zamówienie';
   elements.accountTrigger.setAttribute('aria-expanded', 'false');
   setStatus(result.remembered ? 'Zamówienie przypisano do konta, a dane zapisano na przyszłość.' : 'Zamówienie przypisano do konta.', 'success');
 }
