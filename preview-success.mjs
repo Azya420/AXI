@@ -3,15 +3,17 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const config = window.AXI_SUPABASE;
 const byId = id => document.getElementById(id);
 const elements = {
-  paymentSpinner: byId('payment-spinner'), paymentTitle: byId('payment-title'), paymentMessage: byId('payment-message'),
-  orderSummary: byId('order-summary'), orderNumber: byId('order-number'), orderAmount: byId('order-amount'), paymentActions: byId('payment-actions'),
-  accountCard: byId('account-card'), accountStatus: byId('account-status'), authArea: byId('auth-area'), successActions: byId('success-actions'),
-  registerTab: byId('register-tab'), loginTab: byId('login-tab'), registerPanel: byId('register-panel'), loginPanel: byId('login-panel'),
-  registerForm: byId('register-form'), loginForm: byId('login-form')
+  confirmationMark: byId('confirmation-mark'), confirmationEyebrow: byId('confirmation-eyebrow'),
+  paymentTitle: byId('payment-title'), paymentMessage: byId('payment-message'), paymentStatus: byId('payment-status'),
+  accountTrigger: byId('account-trigger'), accountCard: byId('account-card'), accountStatus: byId('account-status'),
+  authArea: byId('auth-area'), successActions: byId('success-actions'), registerTab: byId('register-tab'), loginTab: byId('login-tab'),
+  registerPanel: byId('register-panel'), loginPanel: byId('login-panel'), registerForm: byId('register-form'), loginForm: byId('login-form')
 };
 const sessionId = new URLSearchParams(location.search).get('sessionId') || '';
 let order = null;
 let supabase = null;
+let accountError = '';
+let orderClaimed = false;
 
 function validConfig(value) {
   try { return value?.url && new URL(value.url).hostname.endsWith('.supabase.co') && /^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(value.publishableKey); } catch { return false; }
@@ -31,6 +33,17 @@ function showTab(name) {
   elements.registerPanel.hidden = !register;
   elements.loginPanel.hidden = register;
   setStatus('');
+}
+function revealAccount() {
+  if (orderClaimed) {
+    location.assign('/preview/konto.html');
+    return;
+  }
+  elements.accountCard.hidden = false;
+  elements.accountTrigger.setAttribute('aria-expanded', 'true');
+  if (accountError) setStatus(accountError, 'error');
+  elements.accountCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.setTimeout(() => elements.accountCard.querySelector('button, input')?.focus(), 350);
 }
 function passwordError(password) {
   if (password.length < 8) return 'Hasło musi mieć co najmniej 8 znaków.';
@@ -59,29 +72,43 @@ async function api(body, accessToken = '') {
 async function claim(session, rememberData) {
   setStatus('Przypisujemy zamówienie do konta…');
   const result = await api({ action: 'claim', sessionId, rememberData }, session.access_token);
+  orderClaimed = true;
   elements.authArea.hidden = true;
   elements.successActions.hidden = false;
+  elements.accountTrigger.textContent = 'Zobacz historię zamówień';
+  elements.accountTrigger.setAttribute('aria-expanded', 'false');
   setStatus(result.remembered ? 'Zamówienie przypisano do konta, a dane zapisano na przyszłość.' : 'Zamówienie przypisano do konta.', 'success');
 }
 async function inspectPayment() {
   if (!/^axitest\.[0-9a-f-]{36}\.\d{2,9}\.[0-9a-f]{24}$/i.test(sessionId)) throw new Error('Brakuje prawidłowego identyfikatora płatności testowej Przelewy24.');
   order = await api({ action: 'inspect', sessionId });
-  elements.paymentSpinner.hidden = true;
-  elements.paymentTitle.textContent = 'Zamówienie zostało przyjęte';
-  elements.paymentMessage.textContent = 'Płatność testowa została potwierdzona. Teraz możesz dodać zamówienie do konta klienta.';
-  elements.orderNumber.textContent = order.orderNumber;
-  elements.orderAmount.textContent = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: order.currency }).format(order.amount / 100);
-  elements.orderSummary.hidden = false;
+  elements.confirmationMark.textContent = '✓';
+  elements.confirmationEyebrow.textContent = 'Płatność przyjęta';
+  elements.paymentTitle.textContent = 'Dziękujemy za zamówienie!';
+  elements.paymentMessage.textContent = 'Twoja płatność została przyjęta. W ciągu 3 dni roboczych otrzymasz na maila nagranie poglądowe swojej figurki.';
+  elements.paymentStatus.hidden = true;
+  elements.paymentStatus.textContent = '';
   elements.registerForm.elements.email.value = order.customerEmail;
   elements.loginForm.elements.email.value = order.customerEmail;
-  elements.accountCard.hidden = false;
+  elements.accountTrigger.hidden = false;
+}
+function showPaymentError(error) {
+  elements.confirmationMark.textContent = '!';
+  elements.confirmationEyebrow.textContent = 'Płatność niepotwierdzona';
+  elements.paymentTitle.textContent = 'Nie udało się potwierdzić zamówienia';
+  elements.paymentMessage.textContent = 'Jeśli środki zostały pobrane, napisz na kontakt@axi3d.pl i podaj numer zamówienia.';
+  elements.paymentStatus.hidden = false;
+  elements.paymentStatus.className = 'payment-status error';
+  elements.paymentStatus.textContent = error.message || 'Spróbuj odświeżyć stronę za chwilę.';
 }
 
+elements.accountTrigger.addEventListener('click', revealAccount);
 elements.registerTab.addEventListener('click', () => showTab('register'));
 elements.loginTab.addEventListener('click', () => showTab('login'));
 
 elements.registerForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (!supabase) return setStatus(accountError || 'System kont jest chwilowo niedostępny.', 'error');
   const form = event.currentTarget;
   const password = form.elements.password.value;
   const error = passwordError(password);
@@ -99,6 +126,7 @@ elements.registerForm.addEventListener('submit', async event => {
 
 elements.loginForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (!supabase) return setStatus(accountError || 'System kont jest chwilowo niedostępny.', 'error');
   const form = event.currentTarget;
   setBusy(form, true); setStatus('Logujemy i przypisujemy zamówienie…');
   try {
@@ -111,20 +139,22 @@ elements.loginForm.addEventListener('submit', async event => {
 
 try {
   await inspectPayment();
-  if (!validConfig(config)) throw new Error('System kont nie jest jeszcze skonfigurowany na serwerze testowym.');
-  supabase = createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session) {
-    elements.authArea.hidden = true;
-    try { await claim(session, false); }
-    catch (error) {
+} catch (error) {
+  showPaymentError(error);
+}
+
+if (order) {
+  if (!validConfig(config)) {
+    accountError = 'System kont nie jest jeszcze skonfigurowany na serwerze testowym.';
+  } else {
+    supabase = createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) await claim(session, false);
+    } catch (error) {
+      accountError = error.message + ' Wyloguj się w panelu konta i zaloguj adresem użytym w tym zamówieniu.';
       elements.authArea.hidden = false;
-      setStatus(error.message + ' Wyloguj się w panelu konta i zaloguj adresem użytym w tym zamówieniu.', 'error');
+      setStatus(accountError, 'error');
     }
   }
-} catch (error) {
-  elements.paymentSpinner.hidden = true;
-  elements.paymentTitle.textContent = 'Nie udało się potwierdzić zamówienia';
-  elements.paymentMessage.textContent = error.message || 'Spróbuj odświeżyć stronę za chwilę.';
-  elements.paymentActions.hidden = false;
 }

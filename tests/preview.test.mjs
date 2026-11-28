@@ -145,6 +145,9 @@ test('paid preview return offers post-order registration, login and optional sav
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /Dziękujemy za zamówienie/);
+  assert.match(html, /id="confirmation-mark"/);
+  assert.match(html, /id="account-trigger"[^>]*hidden>Załóż konto i śledź zamówienie/);
+  assert.match(html, /id="account-card" hidden/);
   assert.match(html, /id="register-form"/);
   assert.match(html, /id="login-form"/);
   assert.match(html, /Zapamiętaj moje dane kontaktowe i dostawy/);
@@ -154,6 +157,8 @@ test('paid preview return offers post-order registration, login and optional sav
   assert.match(script, /signInWithPassword/);
   assert.match(script, /action: 'claim'/);
   assert.match(script, /rememberData/);
+  assert.match(script, /function revealAccount/);
+  assert.match(script, /accountTrigger\.hidden = false/);
 });
 test('hidden admin panel manages assignments and statuses without embedding secrets', async () => {
   const response = await previewResponse('/preview/admin.html', 'GET', config);
