@@ -13,6 +13,11 @@ const STATUS_LABELS = Object.freeze({
   cancelled: 'Anulowane'
 });
 
+const DELIVERY_LABELS = Object.freeze({
+  locker: 'Paczkomat InPost',
+  address: 'Dostawa na adres'
+});
+
 const config = window.AXI_SUPABASE;
 const elements = {
   shell: document.querySelector('.auth-shell'),
@@ -33,7 +38,12 @@ const elements = {
   profileDropdown: document.querySelector('#profile-dropdown'),
   adminLink: document.querySelector('#admin-link'),
   ordersState: document.querySelector('#orders-state'),
-  ordersList: document.querySelector('#orders-list')
+  ordersList: document.querySelector('#orders-list'),
+  customerEmail: document.querySelector('#customer-email'),
+  customerName: document.querySelector('#customer-name'),
+  customerPhone: document.querySelector('#customer-phone'),
+  customerDeliveryMethod: document.querySelector('#customer-delivery-method'),
+  customerDeliveryDestination: document.querySelector('#customer-delivery-destination')
 };
 
 function isValidPublicConfig(value) {
@@ -86,6 +96,7 @@ function showSignedOut() {
   elements.ordersList.replaceChildren();
   elements.ordersState.textContent = 'Wczytywanie zamówień…';
   elements.ordersState.hidden = false;
+  renderCustomerData(null, null);
   showAuthPanel('login');
 }
 
@@ -100,6 +111,20 @@ function appendText(parent, tag, className, text) {
 function formatDate(value, withTime = false) {
   if (!value) return '—';
   return new Intl.DateTimeFormat('pl-PL', withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value));
+}
+
+function setCustomerField(element, value) {
+  const text = String(value || '').trim();
+  element.textContent = text || 'Nie zapisano';
+  element.classList.toggle('is-empty', !text);
+}
+
+function renderCustomerData(user, profile) {
+  setCustomerField(elements.customerEmail, user?.email);
+  setCustomerField(elements.customerName, profile?.customer_name);
+  setCustomerField(elements.customerPhone, profile?.phone);
+  setCustomerField(elements.customerDeliveryMethod, DELIVERY_LABELS[profile?.delivery_method] || profile?.delivery_method);
+  setCustomerField(elements.customerDeliveryDestination, profile?.delivery_destination);
 }
 
 function renderOrders(orders, history) {
@@ -126,9 +151,12 @@ function renderOrders(orders, history) {
 
     const entries = history.filter(item => item.order_id === order.id);
     if (entries.length) {
-      const timeline = document.createElement('section');
+      const timeline = document.createElement('details');
       timeline.className = 'timeline';
-      appendText(timeline, 'p', 'timeline-title', 'Historia statusów');
+      const summary = document.createElement('summary');
+      summary.className = 'timeline-summary';
+      appendText(summary, 'span', 'timeline-title', 'Historia statusów');
+      timeline.append(summary);
       const list = document.createElement('div');
       list.className = 'timeline-list';
       for (const entry of entries) {
@@ -191,8 +219,12 @@ if (!isValidPublicConfig(config)) {
     elements.ordersState.hidden = false;
     elements.ordersList.replaceChildren();
     elements.adminLink.hidden = true;
+    renderCustomerData(user, null);
 
-    const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    const { data: profile, error: profileError } = await supabase.from('profiles')
+      .select('role,customer_name,phone,delivery_method,delivery_destination')
+      .eq('id', user.id)
+      .maybeSingle();
     if (profileError) {
       lastLoadedUserId = null;
       elements.ordersState.textContent = ['42P01', 'PGRST205', 'PGRST204'].includes(profileError.code)
@@ -200,6 +232,7 @@ if (!isValidPublicConfig(config)) {
         : 'Nie udało się wczytać danych konta.';
       return;
     }
+    renderCustomerData(user, profile);
     elements.adminLink.hidden = profile?.role !== 'admin';
     const { data: orders, error: ordersError } = await supabase.from('orders')
       .select('id,order_number,title,status,status_message,ordered_at,updated_at')

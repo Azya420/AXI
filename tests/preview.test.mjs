@@ -123,6 +123,15 @@ test('account page supports login, password reset and logout while registration 
   assert.match(html, /id="profile-dropdown" role="menu" hidden/);
   assert.match(html, /id="orders-state"/);
   assert.match(html, /id="orders-list"/);
+  assert.match(html, /<h1 class="eyebrow" id="account-title">Strefa klienta<\/h1>/);
+  assert.doesNotMatch(html, />Moje konto</);
+  assert.match(html, /class="account-grid" id="account-card" hidden/);
+  assert.ok(html.indexOf('id="orders-title"') < html.indexOf('id="customer-title"'));
+  assert.match(html, /id="customer-email"/);
+  assert.match(html, /id="customer-name"/);
+  assert.match(html, /id="customer-phone"/);
+  assert.match(html, /id="customer-delivery-method"/);
+  assert.match(html, /id="customer-delivery-destination"/);
   assert.doesNotMatch(html, /Zaloguj się lub utwórz konto, aby w przyszłości sprawdzać swoje zamówienia/);
   assert.doesNotMatch(html, /Zalogowano|Twoje konto testowe|account-email/);
   assert.ok(html.indexOf('id="logout-button"') < html.indexOf('<main>'));
@@ -137,6 +146,10 @@ test('account page supports login, password reset and logout while registration 
   assert.match(script, /updateUser/);
   assert.match(script, /signOut/);
   assert.match(script, /setProfileMenu/);
+  assert.match(script, /function renderCustomerData/);
+  assert.match(script, /select\('role,customer_name,phone,delivery_method,delivery_destination'\)/);
+  assert.match(script, /document\.createElement\('details'\)/);
+  assert.match(script, /document\.createElement\('summary'\)/);
   assert.match(script, /from\('orders'\)/);
   assert.match(script, /from\('order_status_history'\)/);
 });
