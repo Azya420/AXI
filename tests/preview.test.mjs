@@ -137,6 +137,12 @@ test('account page supports login, password reset and logout while registration 
   assert.match(html, /id="customer-phone"/);
   assert.match(html, /id="customer-delivery-method"/);
   assert.match(html, /id="customer-delivery-destination"/);
+  assert.match(html, /id="edit-customer-data"[^>]*>Edytuj dane<\/button>/);
+  assert.match(html, /id="customer-data-form" hidden/);
+  assert.match(html, /name="phone" type="tel"/);
+  assert.match(html, /name="deliveryMethod"/);
+  assert.match(html, /name="deliveryDestination"/);
+  assert.doesNotMatch(html, /id="customer-data-form"[\s\S]*name="(?:email|customerName)"/);
   assert.doesNotMatch(html, /Tutaj zobaczysz zlecenia przypisane przez AXI/);
   assert.doesNotMatch(html, /Dane zapisane podczas składania zamówienia/);
   assert.doesNotMatch(html, /Zaloguj się lub utwórz konto, aby w przyszłości sprawdzać swoje zamówienia/);
@@ -158,6 +164,8 @@ test('account page supports login, password reset and logout while registration 
   assert.match(script, /function visibleCustomerMessage/);
   assert.match(script, /HIDDEN_CUSTOMER_MESSAGES\.has\(message\)/);
   assert.match(script, /select\('role,customer_name,phone,delivery_method,delivery_destination'\)/);
+  assert.match(script, /action: 'update_profile'/);
+  assert.match(script, /Authorization: `Bearer \$\{session\.access_token\}`/);
   assert.match(script, /document\.createElement\('details'\)/);
   assert.match(script, /document\.createElement\('summary'\)/);
   assert.match(script, /from\('orders'\)/);

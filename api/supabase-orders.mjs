@@ -213,6 +213,33 @@ async function rememberCustomer(config, order, user, supabaseFetch) {
   if (!response.ok) throw new Error('Supabase profile save failed');
 }
 
+function editableCustomerProfile(body) {
+  const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
+  const deliveryMethod = typeof body?.deliveryMethod === 'string' ? body.deliveryMethod.trim() : '';
+  const deliveryDestination = typeof body?.deliveryDestination === 'string' ? body.deliveryDestination.trim() : '';
+  if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) return null;
+  if (!['locker', 'address'].includes(deliveryMethod)) return null;
+  if (deliveryDestination.length < 2 || deliveryDestination.length > 500) return null;
+  return { phone, deliveryMethod, deliveryDestination };
+}
+
+async function updateCustomerProfile(config, user, profile, supabaseFetch) {
+  const record = {
+    phone: profile.phone,
+    delivery_method: profile.deliveryMethod,
+    delivery_destination: profile.deliveryDestination,
+    saved_data_at: new Date().toISOString()
+  };
+  const { response } = await supabaseJson(config.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(user.id), {
+    method: 'PATCH',
+    headers: supabaseHeaders(config.supabaseSecretKey, {
+      'Content-Type': 'application/json', Prefer: 'return=minimal'
+    }),
+    body: JSON.stringify(record)
+  }, supabaseFetch);
+  if (!response.ok) throw new Error('Supabase profile update failed');
+}
+
 export async function handlePreviewOrderAccount(request, config, p24Config, p24Fetch = fetch, supabaseFetch = fetch) {
   const origin = request.headers.get('Origin');
   if (origin !== config.backendOrigin) return json(403, { error: 'Niedozwolone źródło zapytania.' });
@@ -232,6 +259,21 @@ export async function handlePreviewOrderAccount(request, config, p24Config, p24F
   try { body = await readJson(request); } catch (error) {
     return json(error?.status === 413 ? 413 : 400, { error: 'Nieprawidłowe dane zapytania.' }, origin);
   }
+
+  if (body?.action === 'update_profile') {
+    let user;
+    try { user = await authenticatedUser(request, config, supabaseFetch); } catch { user = null; }
+    if (!user) return json(401, { error: 'Zaloguj się ponownie, aby zapisać dane.' }, origin);
+    const profile = editableCustomerProfile(body);
+    if (!profile) return json(400, { error: 'Sprawdź numer telefonu i dane dostawy.' }, origin);
+    try {
+      await updateCustomerProfile(config, user, profile, supabaseFetch);
+      return json(200, { updated: true, profile }, origin);
+    } catch {
+      return json(503, { error: 'Nie udało się zapisać danych. Spróbuj ponownie za chwilę.' }, origin);
+    }
+  }
+
   if (!['inspect', 'claim'].includes(body?.action) || !parseP24SessionId(body?.sessionId, p24Config?.p24?.crc)) {
     return json(400, { error: 'Nieprawidłowa sesja płatności Przelewy24.' }, origin);
   }

@@ -32,6 +32,14 @@ function request(sessionId, action = 'inspect', token = '', rememberData = false
   });
 }
 
+function profileRequest(body, token = '') {
+  return new Request(origin + '/preview/order-account', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: JSON.stringify({ action: 'update_profile', ...body })
+  });
+}
+
 function orderRecord(orderId, sessionId, overrides = {}) {
   return {
     id: 'saved-order', order_number: orderId, user_id: null,
@@ -172,4 +180,46 @@ test('an existing P24 order cannot be reassigned to another account', async () =
   );
   assert.equal(response.status, 409);
   assert.match((await response.json()).error, /innego konta/);
+});
+
+test('customer can update only editable delivery details in their own profile', async () => {
+  const state = supabaseState(null);
+  const response = await handlePreviewOrderAccount(profileRequest({
+    phone: '+48 700 800 900',
+    deliveryMethod: 'address',
+    deliveryDestination: 'ul. Nowa 7, 00-001 Warszawa',
+    email: 'zmieniony@example.com',
+    customerName: 'Inna Osoba'
+  }, 'user-token-' + 'x'.repeat(24)), config, p24Config, paidP24('unused'), state.fetch);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    updated: true,
+    profile: {
+      phone: '+48 700 800 900',
+      deliveryMethod: 'address',
+      deliveryDestination: 'ul. Nowa 7, 00-001 Warszawa'
+    }
+  });
+  const profileWrite = state.calls.find(call => call.url.includes('/rest/v1/profiles?'));
+  assert.match(profileWrite.url, new RegExp('id=eq\\.' + userId));
+  assert.deepEqual(Object.keys(profileWrite.body).sort(), ['delivery_destination', 'delivery_method', 'phone', 'saved_data_at']);
+  assert.equal(profileWrite.body.phone, '+48 700 800 900');
+  assert.equal(profileWrite.body.delivery_method, 'address');
+  assert.equal(profileWrite.body.delivery_destination, 'ul. Nowa 7, 00-001 Warszawa');
+  assert.equal(profileWrite.options.headers.Authorization, undefined);
+});
+
+test('profile editing requires authentication and valid customer details', async () => {
+  const missingAuthState = supabaseState(null);
+  const missingAuth = await handlePreviewOrderAccount(profileRequest({
+    phone: '+48600123456', deliveryMethod: 'locker', deliveryDestination: 'WAW01'
+  }), config, p24Config, paidP24('unused'), missingAuthState.fetch);
+  assert.equal(missingAuth.status, 401);
+
+  const invalidState = supabaseState(null);
+  const invalid = await handlePreviewOrderAccount(profileRequest({
+    phone: '123', deliveryMethod: 'courier', deliveryDestination: ''
+  }, 'user-token-' + 'x'.repeat(24)), config, p24Config, paidP24('unused'), invalidState.fetch);
+  assert.equal(invalid.status, 400);
+  assert.equal(invalidState.calls.some(call => call.url.includes('/rest/v1/profiles?')), false);
 });

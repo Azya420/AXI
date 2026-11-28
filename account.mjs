@@ -47,7 +47,13 @@ const elements = {
   customerName: document.querySelector('#customer-name'),
   customerPhone: document.querySelector('#customer-phone'),
   customerDeliveryMethod: document.querySelector('#customer-delivery-method'),
-  customerDeliveryDestination: document.querySelector('#customer-delivery-destination')
+  customerDeliveryDestination: document.querySelector('#customer-delivery-destination'),
+  customerDataView: document.querySelector('#customer-data-view'),
+  customerDataForm: document.querySelector('#customer-data-form'),
+  customerDataStatus: document.querySelector('#customer-data-status'),
+  editCustomerData: document.querySelector('#edit-customer-data'),
+  cancelCustomerData: document.querySelector('#cancel-customer-data'),
+  customerDeliveryDestinationLabel: document.querySelector('#customer-delivery-destination-label')
 };
 
 function isValidPublicConfig(value) {
@@ -141,6 +147,20 @@ function renderCustomerData(user, profile) {
   setCustomerField(elements.customerDeliveryDestination, profile?.delivery_destination);
 }
 
+function setCustomerDataStatus(message = '', type = '') {
+  elements.customerDataStatus.textContent = message;
+  elements.customerDataStatus.className = `status customer-data-status${type ? ` ${type}` : ''}`;
+  elements.customerDataStatus.hidden = !message;
+}
+
+function updateDestinationField() {
+  const locker = elements.customerDataForm.elements.deliveryMethod.value === 'locker';
+  elements.customerDeliveryDestinationLabel.textContent = locker ? 'Paczkomat' : 'Adres dostawy';
+  elements.customerDataForm.elements.deliveryDestination.placeholder = locker
+    ? 'np. WAW01 — ul. Testowa 1, Warszawa'
+    : 'np. ul. Testowa 1, 00-001 Warszawa';
+}
+
 function renderOrders(orders, history) {
   elements.ordersList.replaceChildren();
   if (!orders.length) {
@@ -227,6 +247,28 @@ if (!isValidPublicConfig(config)) {
     }
   });
   let lastLoadedUserId = null;
+  let activeUser = null;
+  let activeProfile = null;
+
+  function closeCustomerDataForm() {
+    elements.customerDataForm.hidden = true;
+    elements.customerDataView.hidden = false;
+    elements.editCustomerData.hidden = false;
+  }
+
+  function openCustomerDataForm() {
+    elements.customerDataForm.elements.phone.value = activeProfile?.phone || '';
+    elements.customerDataForm.elements.deliveryMethod.value = ['locker', 'address'].includes(activeProfile?.delivery_method)
+      ? activeProfile.delivery_method
+      : 'locker';
+    elements.customerDataForm.elements.deliveryDestination.value = activeProfile?.delivery_destination || '';
+    updateDestinationField();
+    setCustomerDataStatus();
+    elements.customerDataView.hidden = true;
+    elements.editCustomerData.hidden = true;
+    elements.customerDataForm.hidden = false;
+    elements.customerDataForm.elements.phone.focus();
+  }
 
   async function loadAccountData(user, force = false) {
     if (!force && lastLoadedUserId === user.id) return;
@@ -235,6 +277,10 @@ if (!isValidPublicConfig(config)) {
     elements.ordersState.hidden = false;
     elements.ordersList.replaceChildren();
     elements.adminLink.hidden = true;
+    activeUser = user;
+    activeProfile = null;
+    closeCustomerDataForm();
+    setCustomerDataStatus();
     renderCustomerData(user, null);
 
     const { data: profile, error: profileError } = await supabase.from('profiles')
@@ -248,6 +294,7 @@ if (!isValidPublicConfig(config)) {
         : 'Nie udało się wczytać danych konta.';
       return;
     }
+    activeProfile = profile || {};
     renderCustomerData(user, profile);
     elements.adminLink.hidden = profile?.role !== 'admin';
     const { data: orders, error: ordersError } = await supabase.from('orders')
@@ -275,6 +322,50 @@ if (!isValidPublicConfig(config)) {
     showSignedIn();
     void loadAccountData(user);
   }
+
+  elements.editCustomerData.addEventListener('click', openCustomerDataForm);
+  elements.cancelCustomerData.addEventListener('click', () => {
+    closeCustomerDataForm();
+    setCustomerDataStatus();
+  });
+  elements.customerDataForm.elements.deliveryMethod.addEventListener('change', updateDestinationField);
+  elements.customerDataForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    setCustomerDataStatus();
+    const phone = elements.customerDataForm.elements.phone.value.trim();
+    const deliveryMethod = elements.customerDataForm.elements.deliveryMethod.value;
+    const deliveryDestination = elements.customerDataForm.elements.deliveryDestination.value.trim();
+    if (!/^\+?[0-9 ()-]{7,30}$/.test(phone)) {
+      setCustomerDataStatus('Wpisz prawidłowy numer telefonu.', 'error');
+      return;
+    }
+    setBusy(elements.customerDataForm, true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token || !activeUser) throw new Error('auth');
+      const response = await fetch('/preview/order-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: 'update_profile', phone, deliveryMethod, deliveryDestination })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'save');
+      activeProfile = {
+        ...activeProfile,
+        phone: result.profile.phone,
+        delivery_method: result.profile.deliveryMethod,
+        delivery_destination: result.profile.deliveryDestination
+      };
+      renderCustomerData(activeUser, activeProfile);
+      closeCustomerDataForm();
+      setCustomerDataStatus('Dane zostały zapisane.', 'success');
+    } catch (error) {
+      const message = String(error?.message || '');
+      setCustomerDataStatus(message.includes('dane') || message.includes('Zaloguj') ? message : 'Nie udało się zapisać danych. Spróbuj ponownie.', 'error');
+    } finally {
+      setBusy(elements.customerDataForm, false);
+    }
+  });
 
   elements.profileMenuButton.addEventListener('click', event => {
     event.stopPropagation();
