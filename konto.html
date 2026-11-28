@@ -51,7 +51,7 @@
     .status.success{border-color:rgba(134,239,172,.4);color:var(--success)}
     .account-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:20px;align-items:start}
     .orders-shell,.customer-shell{background:rgba(26,16,35,.94);border:1px solid var(--line);padding:28px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
-    .customer-orders{text-align:left}.customer-orders h2,.customer-shell h2{font:600 1.3rem Cinzel,serif;margin:0 0 6px}.orders-intro,.customer-intro{color:var(--ink-dim);font-size:.8rem;margin:0 0 18px}
+    .customer-orders{text-align:left}.customer-orders h2,.customer-shell h2{font:600 1.3rem Cinzel,serif;margin:0 0 18px}
     .orders-list{display:grid;gap:14px}.empty-orders{border:1px dashed var(--line);padding:20px;color:var(--ink-dim);font-size:.84rem;text-align:center}
     .customer-order{border:1px solid var(--line);background:#120b19;padding:17px}.customer-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.order-number{font:600 1rem Cinzel,serif;margin:0 0 3px}.order-title{font-size:.76rem;color:var(--ink-dim);margin:0}.order-status{display:inline-flex;padding:5px 8px;border:1px solid rgba(167,139,250,.38);color:var(--violet-bright);font-size:.64rem;text-transform:uppercase;letter-spacing:.04em;text-align:center}
     .order-date{font-size:.7rem;color:var(--ink-faint);margin:11px 0}.order-message{border-left:2px solid var(--bronze);padding-left:10px;color:var(--ink-dim);font-size:.78rem;margin:12px 0}.timeline{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}.timeline-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 6px;cursor:pointer;list-style:none;color:var(--violet-bright)}.timeline-summary::-webkit-details-marker{display:none}.timeline-summary::after{content:"Rozwiń";font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--violet-bright)}.timeline[open] .timeline-summary::after{content:"Zwiń"}.timeline-title{font-size:.69rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim)}.timeline-list{display:grid;gap:9px;padding:6px 0 2px}.timeline-item{display:grid;grid-template-columns:9px 1fr;gap:9px;align-items:start;font-size:.7rem;color:var(--ink-dim)}.timeline-dot{width:8px;height:8px;border-radius:50%;background:var(--violet-bright);margin-top:5px;box-shadow:0 0 8px rgba(167,139,250,.5)}.timeline-item strong{display:block;color:var(--ink);font-weight:500}.timeline-item time{color:var(--ink-faint)}
@@ -119,13 +119,11 @@
       <div class="account-grid" id="account-card" hidden>
         <section class="orders-shell customer-orders" aria-labelledby="orders-title">
           <h2 id="orders-title">Historia zamówień</h2>
-          <p class="orders-intro">Tutaj zobaczysz zlecenia przypisane przez AXI do Twojego konta oraz ich aktualny status.</p>
           <div id="orders-state" class="empty-orders" role="status" aria-live="polite">Wczytywanie zamówień…</div>
           <div id="orders-list" class="orders-list"></div>
         </section>
         <aside class="customer-shell" aria-labelledby="customer-title">
           <h2 id="customer-title">Dane klienta</h2>
-          <p class="customer-intro">Dane zapisane podczas składania zamówienia.</p>
           <dl class="customer-data">
             <div class="customer-data-row"><dt>Adres e-mail</dt><dd id="customer-email">—</dd></div>
             <div class="customer-data-row"><dt>Imię i nazwisko</dt><dd id="customer-name">—</dd></div>

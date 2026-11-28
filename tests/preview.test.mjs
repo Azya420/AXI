@@ -137,6 +137,8 @@ test('account page supports login, password reset and logout while registration 
   assert.match(html, /id="customer-phone"/);
   assert.match(html, /id="customer-delivery-method"/);
   assert.match(html, /id="customer-delivery-destination"/);
+  assert.doesNotMatch(html, /Tutaj zobaczysz zlecenia przypisane przez AXI/);
+  assert.doesNotMatch(html, /Dane zapisane podczas składania zamówienia/);
   assert.doesNotMatch(html, /Zaloguj się lub utwórz konto, aby w przyszłości sprawdzać swoje zamówienia/);
   assert.doesNotMatch(html, /Zalogowano|Twoje konto testowe|account-email/);
   assert.ok(html.indexOf('id="logout-button"') < html.indexOf('<main>'));
