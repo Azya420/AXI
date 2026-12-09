@@ -25,7 +25,7 @@ test('preview renders the actual form, preserves navigation, loads public images
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const html = await response.text();
-  assert.match(html, /PODGLĄD TESTOWY/);
+  assert.doesNotMatch(html, /PODGLĄD TESTOWY/);
   assert.match(html, /id="add-figurine-btn"/);
   assert.match(html, /class="photo-upload-button" for="photos">Dodaj zdjęcie<\/label>/);
   assert.match(html, /<body id="top">/);

@@ -3,12 +3,6 @@ import { readFile } from 'node:fs/promises';
 export const isTestKey = key => typeof key === 'string' && /^(?:rk|sk)_test_/.test(key);
 
 export function renderPreviewHtml(source, siteOrigin) {
-  const notice = `<aside class="axi-preview-notice" aria-label="Podgląd testowy">
-    <strong>PODGLĄD TESTOWY — płatności bez prawdziwych pieniędzy</strong>
-    <p>Dodawaj figurki i sprawdzaj sumę. W tym podglądzie zgłoszenie i zdjęcia nie są wysyłane do Basin.
-    Używaj fikcyjnych danych i przykładowych zdjęć.</p>
-    <a href="#zamow">Przejdź do nowego formularza ↓</a>
-  </aside>`;
   let html = source
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, script => script.includes('var GA_ID') ? '' : script)
     .replace(/<script\b[^>]*\bdata-analytics\b[^>]*>[\s\S]*?<\/script>/gi, '')
@@ -22,11 +16,8 @@ export function renderPreviewHtml(source, siteOrigin) {
     .replace(/<title>[\s\S]*?<\/title>/i, '<title>TEST — nowy formularz AXI3D</title>')
     .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <style>
-.axi-preview-notice{position:relative;margin-top:90px;padding:20px 6%;background:#fff1bc;color:#211b0d;font:15px/1.5 sans-serif}
-.axi-preview-notice p{margin:8px 0}.axi-preview-notice a{color:#211b0d;text-decoration:underline}
 #cookie-banner{display:none!important}
-</style></head>`)
-    .replace(/(<body\b[^>]*>)/i, '$1' + notice);
+</style></head>`);
   return html;
 }
 
