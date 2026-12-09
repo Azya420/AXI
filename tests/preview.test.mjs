@@ -47,6 +47,7 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.ok(!html.includes('id="shipping-cost-label"'));
   assert.ok(!html.includes('preview-send-basin'));
   assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /href="#zamow"/);
   assert.ok(!html.includes('data-field="sale-badge"'));
   assert.match(html, /Paczkomat InPost \(16,49 zł\)/);
@@ -69,8 +70,9 @@ test('preview does not rewrite remote references or empty image placeholders', (
   assert.match(html, /href="https:\/\/axi3d.pl\/regulamin.html"/);
 });
 test('preview serves only whitelisted image assets from the gallery branch', async () => {
-  const html = renderPreviewHtml('<img src="logo%20white.png" data-ref="DUCHMIN.png,PTAKMIN.png">', config.siteOrigin);
+  const html = renderPreviewHtml('<img src="logo%20white.png" data-alt-full="DUCHZDJFIG.png" data-ref="DUCHMIN.png,PTAKMIN.png">', config.siteOrigin);
   assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /data-ref="\/preview\/assets\/DUCHMIN.png\?v=20261209-gallery-preview-v1,\/preview\/assets\/PTAKMIN.png\?v=20261209-gallery-preview-v1"/);
   const image = await previewResponse('/preview/assets/logo%20white.png', 'GET', config);
   assert.equal(image.status, 200);

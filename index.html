@@ -589,6 +589,44 @@
   }
   .lightbox-media-item + .lightbox-media-item{ border-top:1px solid var(--line); }
   .lightbox-media img{ width:100%; height:100%; object-fit:contain; }
+  #lightbox-img{
+    transition:opacity .24s ease, transform .24s ease;
+  }
+  #lightbox-img.is-switching{
+    opacity:0;
+    transform:translateX(var(--lightbox-photo-shift, 14px)) scale(.985);
+  }
+  .lightbox-photo-nav{
+    position:absolute;
+    top:50%;
+    z-index:2;
+    width:46px;
+    height:46px;
+    border:1px solid rgba(255,255,255,.32);
+    border-radius:50%;
+    background:rgba(16,9,22,.72);
+    color:var(--ink);
+    font-size:2rem;
+    line-height:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transform:translateY(-50%);
+    backdrop-filter:blur(5px);
+    transition:border-color .2s, color .2s, background .2s, transform .2s;
+  }
+  .lightbox-photo-nav:hover,
+  .lightbox-photo-nav:focus-visible{
+    border-color:var(--violet-bright);
+    color:var(--violet-bright);
+    background:rgba(16,9,22,.9);
+    transform:translateY(-50%) scale(1.06);
+    outline:none;
+  }
+  .lightbox-photo-nav[hidden]{ display:none; }
+  .lightbox-photo-prev{ left:16px; }
+  .lightbox-photo-next{ right:16px; }
   .lightbox-media-label{
     display:block;
     margin-bottom:8px;
@@ -664,6 +702,7 @@
   @media (max-width: 700px){
     .lightbox-panel{ grid-template-columns:1fr; grid-template-rows:auto auto; max-height:88vh; overflow-y:auto; }
     .lightbox-media{ min-height:0; max-height:none; overflow-y:visible; }
+    .lightbox-photo-nav{ width:42px; height:42px; }
   }
 
   /* ---------- JOURNEY IMAGE LIGHTBOX (hero) ---------- */
@@ -1952,6 +1991,10 @@
     var closeBtn = document.getElementById('journey-lightbox-close');
     var backdrop = document.getElementById('journey-lightbox-backdrop');
     var lastFocused = null;
+    var lbPrimaryPhoto = '';
+    var lbAlternatePhoto = '';
+    var lbShowingAlternate = false;
+    var lbPhotoTimer = null;
 
     function openJourneyLightbox(img){
       lastFocused = document.activeElement;
@@ -2065,7 +2108,7 @@
 
         <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="DUCHZDJKLIENTA.png">
           <div class="fig-stage">
-            <img src="DUCHMIN.png" data-full="DUCHZDJGOTOWE.JPG" alt="Duch" style="object-position:center 50%;">
+            <img src="DUCHMIN.png" data-full="DUCHZDJGOTOWE.JPG" data-alt-full="DUCHZDJFIG.png" alt="Duch" style="object-position:center 50%;">
           </div>
           <div class="fig-info">
             <h3>Duch</h3>
@@ -2231,6 +2274,8 @@
         <div class="lightbox-media-item">
           <img id="lightbox-img" src="" alt="">
           <div class="lightbox-print-label">Wydruk 3D</div>
+          <button type="button" class="lightbox-photo-nav lightbox-photo-prev" id="lightbox-photo-prev" aria-label="Pokaż poprzednie zdjęcie" hidden>‹</button>
+          <button type="button" class="lightbox-photo-nav lightbox-photo-next" id="lightbox-photo-next" aria-label="Pokaż następne zdjęcie" hidden>›</button>
         </div>
       </div>
       <div class="lightbox-info">
@@ -2261,6 +2306,8 @@
   document.addEventListener('DOMContentLoaded', function(){
     var lightbox = document.getElementById('fig-lightbox');
     var lbImg = document.getElementById('lightbox-img');
+    var lbPhotoPrev = document.getElementById('lightbox-photo-prev');
+    var lbPhotoNext = document.getElementById('lightbox-photo-next');
     var lbRefWrap = document.getElementById('lightbox-ref-wrap');
     var lbDescWrap = document.getElementById('lightbox-desc-wrap');
     var lbRefList = document.getElementById('lightbox-ref-list');
@@ -2308,11 +2355,48 @@
     galleryModalClose.addEventListener('click', closeGalleryModal);
     galleryModalBackdrop.addEventListener('click', closeGalleryModal);
 
+    function updateLightboxPhotoNav(){
+      var hasAlternate = Boolean(lbAlternatePhoto);
+      lbPhotoNext.hidden = !hasAlternate || lbShowingAlternate;
+      lbPhotoPrev.hidden = !hasAlternate || !lbShowingAlternate;
+    }
+
+    function showLightboxPhoto(showAlternate){
+      if(!lbAlternatePhoto || showAlternate === lbShowingAlternate) return;
+      var target = showAlternate ? lbAlternatePhoto : lbPrimaryPhoto;
+      window.clearTimeout(lbPhotoTimer);
+      lbImg.style.setProperty('--lightbox-photo-shift', showAlternate ? '-14px' : '14px');
+      lbImg.classList.add('is-switching');
+      lbPhotoTimer = window.setTimeout(function(){
+        var reveal = function(){
+          window.requestAnimationFrame(function(){
+            lbImg.style.setProperty('--lightbox-photo-shift', showAlternate ? '14px' : '-14px');
+            lbImg.classList.remove('is-switching');
+          });
+        };
+        lbImg.addEventListener('load', reveal, { once:true });
+        lbImg.src = target;
+        if(lbImg.complete) reveal();
+        lbShowingAlternate = showAlternate;
+        updateLightboxPhotoNav();
+      }, 170);
+    }
+
     function openLightbox(card){
       var img = card.querySelector('img');
       var scaleValue = card.querySelector('.fig-scale-value');
       var refSrc = card.getAttribute('data-ref');
-      lbImg.src = img.getAttribute('data-full') || img.src;
+      window.clearTimeout(lbPhotoTimer);
+      lbImg.classList.remove('is-switching');
+      lbPrimaryPhoto = img.getAttribute('data-full') || img.src;
+      lbAlternatePhoto = img.getAttribute('data-alt-full') || '';
+      lbShowingAlternate = false;
+      lbImg.src = lbPrimaryPhoto;
+      if(lbAlternatePhoto){
+        var preloadPhoto = new Image();
+        preloadPhoto.src = lbAlternatePhoto;
+      }
+      updateLightboxPhotoNav();
       lbImg.alt = img.alt;
       lbTitle.textContent = card.querySelector('h3').textContent;
       lbScale.textContent = scaleValue ? scaleValue.textContent : '';
@@ -2342,7 +2426,10 @@
       updateBodyScrollLock();
       closeBtn.focus();
     }
+    lbPhotoNext.addEventListener('click', function(){ showLightboxPhoto(true); });
+    lbPhotoPrev.addEventListener('click', function(){ showLightboxPhoto(false); });
     function closeLightbox(){
+      window.clearTimeout(lbPhotoTimer);
       lightbox.classList.remove('active');
       lightbox.setAttribute('aria-hidden', 'true');
       updateBodyScrollLock();
@@ -2360,6 +2447,14 @@
     closeBtn.addEventListener('click', closeLightbox);
     backdrop.addEventListener('click', closeLightbox);
     document.addEventListener('keydown', function(e){
+      if(lightbox.classList.contains('active') && e.key === 'ArrowRight' && lbAlternatePhoto && !lbShowingAlternate){
+        showLightboxPhoto(true);
+        return;
+      }
+      if(lightbox.classList.contains('active') && e.key === 'ArrowLeft' && lbAlternatePhoto && lbShowingAlternate){
+        showLightboxPhoto(false);
+        return;
+      }
       if(e.key !== 'Escape') return;
       if(lightbox.classList.contains('active')) closeLightbox();
       else if(galleryModal.classList.contains('active')) closeGalleryModal();
