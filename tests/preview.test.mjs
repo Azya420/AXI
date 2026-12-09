@@ -50,7 +50,8 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
   assert.match(html, /\.lightbox-media img\{ width:100%; height:100%; object-fit:contain; display:block; \}/);
-  assert.match(html, /\.lightbox-photo-nav::before\{[\s\S]*border-right:2px solid currentColor;/);
+  assert.match(html, /\.lightbox-photo-nav svg\{[\s\S]*stroke-linecap:round;/);
+  assert.match(html, /id="lightbox-photo-next"[\s\S]*<path d="M9 18l6-6-6-6"><\/path>/);
   assert.doesNotMatch(html, /scale\(\.985\)/);
   assert.match(html, /href="#zamow"/);
   assert.ok(!html.includes('data-field="sale-badge"'));
