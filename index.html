@@ -1991,10 +1991,6 @@
     var closeBtn = document.getElementById('journey-lightbox-close');
     var backdrop = document.getElementById('journey-lightbox-backdrop');
     var lastFocused = null;
-    var lbPrimaryPhoto = '';
-    var lbAlternatePhoto = '';
-    var lbShowingAlternate = false;
-    var lbPhotoTimer = null;
 
     function openJourneyLightbox(img){
       lastFocused = document.activeElement;
@@ -2317,6 +2313,10 @@
     var closeBtn = document.getElementById('lightbox-close');
     var backdrop = document.getElementById('lightbox-backdrop');
     var lastFocused = null;
+    var lbPrimaryPhoto = '';
+    var lbAlternatePhoto = '';
+    var lbShowingAlternate = false;
+    var lbPhotoTimer = null;
 
     var galleryModal = document.getElementById('gallery-all-modal');
     var galleryModalGrid = document.getElementById('gallery-modal-grid');

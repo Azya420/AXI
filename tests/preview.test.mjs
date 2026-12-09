@@ -48,6 +48,7 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.ok(!html.includes('preview-send-basin'));
   assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
   assert.match(html, /href="#zamow"/);
   assert.ok(!html.includes('data-field="sale-badge"'));
   assert.match(html, /Paczkomat InPost \(16,49 zł\)/);
