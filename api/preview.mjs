@@ -17,7 +17,7 @@ export function renderPreviewHtml(source, siteOrigin) {
     .replace(/<script\b[^>]*\bdata-analytics\b[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/\b(src|href|data-full|data-alt-full|data-ref)="([^"]+)"/g, (full, attribute, value) => {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return full;
-      if (/\.(?:png|jpe?g|webp|svg|gif|ico)(?:[?#]|$)/i.test(value)) {
+      if (/\.(?:png|jpe?g|webp|avif|svg|gif|ico)(?:[?#]|$)/i.test(value)) {
         const rewritten = attribute === 'data-ref'
           ? value.split(',').map(previewAssetPath).join(',')
           : previewAssetPath(value);
@@ -50,7 +50,7 @@ const modules = {
 };
 
 const assetTypes = new Map([
-  ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'],
+  ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'], ['.avif', 'image/avif'],
   ['.svg', 'image/svg+xml'], ['.gif', 'image/gif'], ['.ico', 'image/x-icon']
 ]);
 const assetRoot = new URL('../', import.meta.url);

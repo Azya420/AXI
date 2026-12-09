@@ -48,6 +48,11 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.ok(!html.includes('preview-send-basin'));
   assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-alt-full="\/preview\/assets\/KAMIENNYWOJOWNIKZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-alt-full="\/preview\/assets\/PTAKZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-ref="\/preview\/assets\/ANIOLZDJKLIENTA.avif\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-alt-full="\/preview\/assets\/ANIOLZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /<h3>Anioł<\/h3>/);
   assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
   assert.match(html, /\.lightbox-media img\{ width:100%; height:100%; object-fit:contain; display:block; \}/);
   assert.match(html, /\.lightbox-photo-nav svg\{[\s\S]*stroke-linecap:round;/);
@@ -83,6 +88,10 @@ test('preview serves only whitelisted image assets from the gallery branch', asy
   assert.equal(image.status, 200);
   assert.equal(image.headers.get('Content-Type'), 'image/png');
   assert.ok((await image.arrayBuffer()).byteLength > 100);
+  const avif = await previewResponse('/preview/assets/ANIOLZDJKLIENTA.avif', 'GET', config);
+  assert.equal(avif.status, 200);
+  assert.equal(avif.headers.get('Content-Type'), 'image/avif');
+  assert.ok((await avif.arrayBuffer()).byteLength > 100);
   assert.equal((await previewResponse('/preview/assets/api%2Fserver.mjs', 'GET', config)).status, 404);
 });
 test('preview checkout returns to preview and rejects any non-test Stripe session', async () => {
