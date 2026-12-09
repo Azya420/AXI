@@ -19,7 +19,7 @@ test('preview assets require a test key and never expose arbitrary repository fi
   }
   assert.equal((await previewResponse('/preview/', 'POST', config)).status, 405);
 });
-test('preview renders the actual form, preserves navigation, loads public images and excludes analytics', async () => {
+test('preview renders the actual form, preserves navigation, loads branch images and excludes analytics', async () => {
   const response = await previewResponse('/preview/', 'GET', config);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
@@ -46,7 +46,7 @@ test('preview renders the actual form, preserves navigation, loads public images
   assert.ok(html.indexOf('id="promo-spotlight"') < html.indexOf('<form id="commission-form"'));
   assert.ok(!html.includes('id="shipping-cost-label"'));
   assert.ok(!html.includes('preview-send-basin'));
-  assert.match(html, /src="https:\/\/axi3d.pl\/logo%20white.png"/);
+  assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /href="#zamow"/);
   assert.ok(!html.includes('data-field="sale-badge"'));
   assert.match(html, /Paczkomat InPost \(16,49 zł\)/);
@@ -67,6 +67,16 @@ test('preview does not rewrite remote references or empty image placeholders', (
   assert.match(html, /src=""/);
   assert.match(html, /src="https:\/\/cdn.example\/photo.png"/);
   assert.match(html, /href="https:\/\/axi3d.pl\/regulamin.html"/);
+});
+test('preview serves only whitelisted image assets from the gallery branch', async () => {
+  const html = renderPreviewHtml('<img src="logo%20white.png" data-ref="DUCHMIN.png,PTAKMIN.png">', config.siteOrigin);
+  assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
+  assert.match(html, /data-ref="\/preview\/assets\/DUCHMIN.png\?v=20261209-gallery-preview-v1,\/preview\/assets\/PTAKMIN.png\?v=20261209-gallery-preview-v1"/);
+  const image = await previewResponse('/preview/assets/logo%20white.png', 'GET', config);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('Content-Type'), 'image/png');
+  assert.ok((await image.arrayBuffer()).byteLength > 100);
+  assert.equal((await previewResponse('/preview/assets/api%2Fserver.mjs', 'GET', config)).status, 404);
 });
 test('preview checkout returns to preview and rejects any non-test Stripe session', async () => {
   const order = { pricingVersion: PRICING_VERSION, termsAccepted: true, orderId: '3b6ad9b4-1c7d-42e2-b05d-3475a78c4d1e', email: 'test@example.com', customerName: 'Jan Kowalski', deliveryDestination: 'GLI01 — Rynek 1, Gliwice', deliveryMethod: 'locker', items: [{ size: 32 }] };

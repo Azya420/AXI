@@ -1,6 +1,15 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 export const isTestKey = key => typeof key === 'string' && /^(?:rk|sk)_test_/.test(key);
+
+const PREVIEW_ASSET_VERSION = '20261209-gallery-preview-v1';
+
+function previewAssetPath(value) {
+  const match = value.match(/^([^?#]*)([?#].*)?$/);
+  let filename = match?.[1] || value;
+  try { filename = decodeURIComponent(filename); } catch { /* Whitelista odrzuci nieprawidłowy adres. */ }
+  return '/preview/assets/' + encodeURIComponent(filename) + (match?.[2] || '?v=' + PREVIEW_ASSET_VERSION);
+}
 
 export function renderPreviewHtml(source, siteOrigin) {
   let html = source
@@ -8,7 +17,13 @@ export function renderPreviewHtml(source, siteOrigin) {
     .replace(/<script\b[^>]*\bdata-analytics\b[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/\b(src|href|data-full|data-ref)="([^"]+)"/g, (full, attribute, value) => {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return full;
-      if (/\.(?:png|jpe?g|webp|svg|gif|ico)(?:[?#]|$)/i.test(value) || value === 'regulamin.html') {
+      if (/\.(?:png|jpe?g|webp|svg|gif|ico)(?:[?#]|$)/i.test(value)) {
+        const rewritten = attribute === 'data-ref'
+          ? value.split(',').map(previewAssetPath).join(',')
+          : previewAssetPath(value);
+        return attribute + '="' + rewritten + '"';
+      }
+      if (value === 'regulamin.html') {
         return attribute + '="' + new URL(value, siteOrigin + '/').href + '"';
       }
       return full;
@@ -34,6 +49,20 @@ const modules = {
   '/preview/pricing.mjs': new URL('../pricing.mjs', import.meta.url)
 };
 
+const assetTypes = new Map([
+  ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'],
+  ['.svg', 'image/svg+xml'], ['.gif', 'image/gif'], ['.ico', 'image/x-icon']
+]);
+const assetRoot = new URL('../', import.meta.url);
+const assets = new Map((await readdir(assetRoot, { withFileTypes: true }))
+  .filter(entry => entry.isFile())
+  .map(entry => [entry, entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase()])
+  .filter(([, extension]) => assetTypes.has(extension))
+  .map(([entry, extension]) => [
+    '/preview/assets/' + encodeURIComponent(entry.name),
+    { file: new URL(entry.name, assetRoot), type: assetTypes.get(extension) }
+  ]));
+
 export async function previewResponse(pathname, method, config) {
   if (!isTestKey(config.stripeKey)) return new Response('Podgląd testowy jest wyłączony.', { status: 404, headers });
   if (!['GET', 'HEAD'].includes(method)) return new Response(null, { status: 405, headers });
@@ -41,6 +70,12 @@ export async function previewResponse(pathname, method, config) {
   if (pathname === '/preview') return new Response(null, { status: 307, headers: { ...headers, Location: '/preview/' } });
   if (pathname === '/preview/' || pathname === '/preview/index.html') {
     return send(renderPreviewHtml(await readFile(new URL('../index.html', import.meta.url), 'utf8'), config.siteOrigin), 'text/html');
+  }
+  if (assets.has(pathname)) {
+    const asset = assets.get(pathname);
+    return new Response(method === 'HEAD' ? null : await readFile(asset.file), {
+      headers: { ...headers, 'Content-Type': asset.type }
+    });
   }
   if (Object.hasOwn(modules, pathname)) return send(await readFile(modules[pathname], 'utf8'), 'text/javascript');
   if (pathname === '/preview/checkout-config.js') {
