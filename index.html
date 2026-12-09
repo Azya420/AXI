@@ -2338,6 +2338,7 @@
     var lbAlternatePhoto = '';
     var lbShowingAlternate = false;
     var lbPhotoTimer = null;
+    var lbPhotoRequestId = 0;
 
     var galleryModal = document.getElementById('gallery-all-modal');
     var galleryModalGrid = document.getElementById('gallery-modal-grid');
@@ -2382,20 +2383,28 @@
       lbPhotoPrev.hidden = !hasAlternate || !lbShowingAlternate;
     }
 
+    function loadLightboxPhoto(src, requestId){
+      var reveal = function(){
+        if(requestId !== lbPhotoRequestId || lbImg.getAttribute('src') !== src) return;
+        window.requestAnimationFrame(function(){
+          if(requestId === lbPhotoRequestId) lbImg.classList.remove('is-switching');
+        });
+      };
+      lbImg.addEventListener('load', reveal, { once:true });
+      lbImg.src = src;
+      if(lbImg.complete && lbImg.naturalWidth) reveal();
+    }
+
     function showLightboxPhoto(showAlternate){
       if(!lbAlternatePhoto || showAlternate === lbShowingAlternate) return;
       var target = showAlternate ? lbAlternatePhoto : lbPrimaryPhoto;
       window.clearTimeout(lbPhotoTimer);
+      var photoRequestId = ++lbPhotoRequestId;
       lbImg.classList.add('is-switching');
       lbPhotoTimer = window.setTimeout(function(){
-        var reveal = function(){
-          window.requestAnimationFrame(function(){
-            lbImg.classList.remove('is-switching');
-          });
-        };
-        lbImg.addEventListener('load', reveal, { once:true });
-        lbImg.src = target;
-        if(lbImg.complete) reveal();
+        if(photoRequestId !== lbPhotoRequestId) return;
+        lbImg.removeAttribute('src');
+        loadLightboxPhoto(target, photoRequestId);
         lbShowingAlternate = showAlternate;
         updateLightboxPhotoNav();
       }, 170);
@@ -2406,11 +2415,12 @@
       var scaleValue = card.querySelector('.fig-scale-value');
       var refSrc = card.getAttribute('data-ref');
       window.clearTimeout(lbPhotoTimer);
-      lbImg.classList.remove('is-switching');
+      var photoRequestId = ++lbPhotoRequestId;
+      lbImg.classList.add('is-switching');
+      lbImg.removeAttribute('src');
       lbPrimaryPhoto = img.getAttribute('data-full') || img.src;
       lbAlternatePhoto = img.getAttribute('data-alt-full') || '';
       lbShowingAlternate = false;
-      lbImg.src = lbPrimaryPhoto;
       if(lbAlternatePhoto){
         var preloadPhoto = new Image();
         preloadPhoto.src = lbAlternatePhoto;
@@ -2444,11 +2454,15 @@
       lightbox.setAttribute('aria-hidden', 'false');
       updateBodyScrollLock();
       closeBtn.focus();
+      loadLightboxPhoto(lbPrimaryPhoto, photoRequestId);
     }
     lbPhotoNext.addEventListener('click', function(){ showLightboxPhoto(true); });
     lbPhotoPrev.addEventListener('click', function(){ showLightboxPhoto(false); });
     function closeLightbox(){
       window.clearTimeout(lbPhotoTimer);
+      lbPhotoRequestId += 1;
+      lbImg.classList.add('is-switching');
+      lbImg.removeAttribute('src');
       lightbox.classList.remove('active');
       lightbox.setAttribute('aria-hidden', 'true');
       updateBodyScrollLock();

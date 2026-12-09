@@ -54,6 +54,10 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.match(html, /data-alt-full="\/preview\/assets\/ANIOLZDJFIG.png\?v=20261209-gallery-preview-v1"/);
   assert.match(html, /<h3>Anioł<\/h3>/);
   assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
+  assert.match(html, /var lbPhotoRequestId = 0;/);
+  assert.match(html, /function loadLightboxPhoto\(src, requestId\)[\s\S]*lbImg\.getAttribute\('src'\) !== src/);
+  assert.match(html, /function openLightbox\(card\)[\s\S]*lbImg\.classList\.add\('is-switching'\);[\s\S]*lbImg\.removeAttribute\('src'\);/);
+  assert.match(html, /function closeLightbox\(\)[\s\S]*lbPhotoRequestId \+= 1;[\s\S]*lbImg\.removeAttribute\('src'\);/);
   assert.match(html, /\.lightbox-media img\{ width:100%; height:100%; object-fit:contain; display:block; \}/);
   assert.match(html, /\.lightbox-photo-nav svg\{[\s\S]*stroke-linecap:round;/);
   assert.match(html, /id="lightbox-photo-next"[\s\S]*<path d="M9 18l6-6-6-6"><\/path>/);
