@@ -2,7 +2,9 @@ import { readFile, readdir } from 'node:fs/promises';
 
 export const isTestKey = key => typeof key === 'string' && /^(?:rk|sk)_test_/.test(key);
 
-const PREVIEW_ASSET_VERSION = '20261209-gallery-preview-v1';
+const PREVIEW_ASSET_VERSION = process.env.RENDER_GIT_COMMIT
+  ? process.env.RENDER_GIT_COMMIT.slice(0, 12)
+  : '20261209-gallery-preview-v1';
 
 function previewAssetPath(value) {
   const match = value.match(/^([^?#]*)([?#].*)?$/);
