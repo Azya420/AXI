@@ -6,6 +6,10 @@ import { handleCheckout, stripeParameters } from '../api/checkout.mjs';
 import { PRICING_VERSION } from '../pricing.mjs';
 
 const config = { stripeKey: 'rk_test_fixture', siteOrigin: 'https://axi3d.pl' };
+const previewAssetVersion = process.env.RENDER_GIT_COMMIT
+  ? process.env.RENDER_GIT_COMMIT.slice(0, 12)
+  : '20261209-gallery-preview-v1';
+const previewAsset = filename => `/preview/assets/${filename}?v=${previewAssetVersion}`;
 test('preview assets require a test key and never expose arbitrary repository files', async () => {
   assert.ok(isTestKey('sk_test_fixture'));
   for (const stripeKey of [undefined, '', 'pk_test_fixture', 'rk_live_fixture', 'sk_live_fixture']) {
@@ -46,12 +50,12 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.ok(html.indexOf('id="promo-spotlight"') < html.indexOf('<form id="commission-form"'));
   assert.ok(!html.includes('id="shipping-cost-label"'));
   assert.ok(!html.includes('preview-send-basin'));
-  assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-alt-full="\/preview\/assets\/KAMIENNYWOJOWNIKZDJFIG.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-alt-full="\/preview\/assets\/PTAKZDJFIG.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-ref="\/preview\/assets\/ANIOLZDJKLIENTA.avif\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-alt-full="\/preview\/assets\/ANIOLZDJFIG.png\?v=20261209-gallery-preview-v1"/);
+  assert.ok(html.includes(`src="${previewAsset('logo%20white.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('DUCHZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('KAMIENNYWOJOWNIKZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('PTAKZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-ref="${previewAsset('ANIOLZDJKLIENTA.avif')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('ANIOLZDJFIG.png')}"`));
   assert.match(html, /<h3>Anioł<\/h3>/);
   assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
   assert.match(html, /var lbPhotoRequestId = 0;/);
@@ -85,9 +89,9 @@ test('preview does not rewrite remote references or empty image placeholders', (
 });
 test('preview serves only whitelisted image assets from the gallery branch', async () => {
   const html = renderPreviewHtml('<img src="logo%20white.png" data-alt-full="DUCHZDJFIG.png" data-ref="DUCHMIN.png,PTAKMIN.png">', config.siteOrigin);
-  assert.match(html, /src="\/preview\/assets\/logo%20white.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-alt-full="\/preview\/assets\/DUCHZDJFIG.png\?v=20261209-gallery-preview-v1"/);
-  assert.match(html, /data-ref="\/preview\/assets\/DUCHMIN.png\?v=20261209-gallery-preview-v1,\/preview\/assets\/PTAKMIN.png\?v=20261209-gallery-preview-v1"/);
+  assert.ok(html.includes(`src="${previewAsset('logo%20white.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('DUCHZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-ref="${previewAsset('DUCHMIN.png')},${previewAsset('PTAKMIN.png')}"`));
   const image = await previewResponse('/preview/assets/logo%20white.png', 'GET', config);
   assert.equal(image.status, 200);
   assert.equal(image.headers.get('Content-Type'), 'image/png');
