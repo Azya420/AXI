@@ -1457,8 +1457,9 @@
     .hero-v2-copy .eyebrow{ animation:copy-rise .6s ease .04s both; }
     .hero-v2-copy h1{ animation:copy-rise .6s ease .1s both; }
     .hero-v2-copy .lead{ animation:copy-rise .6s ease .18s both; }
-    .hero-v2-copy .hero-ctas{ animation:copy-rise .6s ease .26s both; }
-    .hero-trust{ animation:copy-rise .6s ease .34s both; }
+    .hero-price-checker{ animation:copy-rise .6s ease .25s both; }
+    .hero-v2-copy .hero-ctas{ animation:copy-rise .6s ease .32s both; }
+    .hero-trust{ animation:copy-rise .6s ease .39s both; }
     @keyframes copy-rise{
       from{ opacity:0; translate:0 16px; }
       to{ opacity:1; translate:0 0; }
@@ -1485,6 +1486,67 @@
     font-size:1.03rem;
     line-height:1.75;
     color:#c8bdd5;
+  }
+  .hero-price-checker{
+    max-width:470px;
+    margin:-7px 0 24px;
+    padding:14px;
+    border:1px solid rgba(167,139,250,.34);
+    border-left:3px solid var(--bronze);
+    background:linear-gradient(135deg,rgba(31,19,48,.84),rgba(16,9,22,.88));
+    box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .hero-price-checker-label{
+    display:block;
+    margin-bottom:9px;
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono',monospace;
+    font-size:.7rem;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+  }
+  .hero-price-checker-row{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(150px,.86fr);
+    gap:10px;
+    align-items:stretch;
+  }
+  .hero-price-size-control{ position:relative; min-width:0; }
+  .hero-price-size-control input{
+    height:48px;
+    padding:12px 49px 12px 14px;
+    border-color:rgba(167,139,250,.32);
+    background:rgba(8,3,18,.72);
+    font-size:.92rem;
+  }
+  .hero-price-size-control input::placeholder{ color:var(--ink-faint); }
+  .hero-price-unit{
+    position:absolute;
+    top:50%;
+    right:14px;
+    translate:0 -50%;
+    color:var(--ink-faint);
+    font:600 .72rem 'JetBrains Mono',monospace;
+    pointer-events:none;
+  }
+  .hero-price-result{
+    min-height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 13px;
+    border:1px solid rgba(201,162,75,.38);
+    background:rgba(201,162,75,.075);
+    color:var(--bronze);
+    font:600 .98rem 'Cinzel',serif;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .hero-price-result.is-error{
+    color:#ffb4b4;
+    border-color:rgba(255,180,180,.3);
+    background:rgba(255,180,180,.045);
+    font:500 .72rem 'Sora',sans-serif;
   }
   .hero-v2-copy .hero-ctas{
     gap:12px;
@@ -1785,6 +1847,25 @@
       line-height:1.68;
       margin-bottom:25px;
     }
+    .hero-price-checker{
+      margin-bottom:20px;
+      padding:12px;
+    }
+    .hero-price-checker-row{
+      grid-template-columns:minmax(0,1fr) minmax(124px,.82fr);
+      gap:8px;
+    }
+    .hero-price-size-control input{
+      height:46px;
+      padding-left:11px;
+      font-size:.84rem;
+    }
+    .hero-price-result{
+      min-height:46px;
+      padding:8px;
+      font-size:.82rem;
+    }
+    .hero-price-result.is-error{ font-size:.65rem; }
     .hero-v2-copy .hero-ctas{
       display:grid;
       grid-template-columns:1fr;
@@ -1894,6 +1975,16 @@
         <div class="eyebrow">Od pomysłu do figurki</div>
         <h1>Zamień swój pomysł<br><em>w prawdziwą figurkę</em></h1>
         <p class="lead">Wyślij opis, szkic, kartę postaci lub zdjęcia. Stworzymy model 3D, prześlemy Ci go do akceptacji a potem zamienimy w wysokiej jakości figurkę z żywicy.</p>
+        <div class="hero-price-checker" aria-label="Szybkie sprawdzenie ceny figurki">
+          <label class="hero-price-checker-label" for="hero-price-size">Sprawdź cenę figurki</label>
+          <div class="hero-price-checker-row">
+            <div class="hero-price-size-control">
+              <input id="hero-price-size" type="number" min="20" max="250" step="1" inputmode="numeric" placeholder="Wpisz rozmiar">
+              <span class="hero-price-unit" aria-hidden="true">mm</span>
+            </div>
+            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite">Wpisz rozmiar</output>
+          </div>
+        </div>
         <div class="hero-ctas">
           <a href="#zamow" class="btn btn-primary">Stwórz swoją figurkę</a>
           <a href="#prace" class="btn btn-ghost">Zobacz realizacje</a>
@@ -2874,7 +2965,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261126-p24-production-v1"></script>
+<script type="module" src="order-form.mjs?v=20261212-hero-price-v1"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

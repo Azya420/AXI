@@ -23,6 +23,26 @@ export function initOrderForm(win) {
   byId('promo-pair-price').textContent = formatPrice(pairMinimumPrice);
   byId('promo-bulk-price').textContent = formatPrice(bulkMinimumPrice);
   byId('journey-min-price').textContent = formatPrice(bulkMinimumPrice);
+
+  const heroPriceSize = byId('hero-price-size');
+  const heroPriceResult = byId('hero-price-result');
+  function updateHeroPrice() {
+    if (!heroPriceSize || !heroPriceResult) return;
+    const rawSize = heroPriceSize.value.trim();
+    if (!rawSize) {
+      heroPriceResult.textContent = 'Wpisz rozmiar';
+      heroPriceResult.classList.remove('is-error');
+      return;
+    }
+    const price = getPrice(Number(rawSize));
+    heroPriceResult.textContent = price ? 'Cena: ' + formatPrice(price.amount) : 'Zakres: 20–250 mm';
+    heroPriceResult.classList.toggle('is-error', !price);
+  }
+  if (heroPriceSize && heroPriceResult) {
+    heroPriceSize.addEventListener('input', updateHeroPrice);
+    updateHeroPrice();
+  }
+
   byId('shipping-order-summary').setAttribute('role', 'status');
   const cards = () => Array.from(list.children);
   const field = (card, name) => card.querySelector('[data-field="' + name + '"]');
