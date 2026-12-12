@@ -1507,10 +1507,14 @@
   }
   .hero-price-checker-row{
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(150px,.86fr);
+    grid-template-columns:1fr;
     gap:10px;
     align-items:stretch;
   }
+  .hero-price-checker-row.has-result{
+    grid-template-columns:minmax(0,1fr) minmax(150px,.86fr);
+  }
+  .hero-price-result[hidden]{ display:none; }
   .hero-price-size-control{ position:relative; min-width:0; }
   .hero-price-size-control input{
     height:48px;
@@ -1896,9 +1900,9 @@
       margin-bottom:20px;
       padding:12px;
     }
-    .hero-price-checker-row{
+    .hero-price-checker-row{ gap:8px; }
+    .hero-price-checker-row.has-result{
       grid-template-columns:minmax(0,1fr) minmax(124px,.82fr);
-      gap:8px;
     }
     .hero-price-size-control input{
       height:46px;
@@ -2024,12 +2028,12 @@
         <p class="lead">Wyślij opis, szkic, kartę postaci lub zdjęcia. Stworzymy model 3D, prześlemy Ci go do akceptacji a potem zamienimy w wysokiej jakości figurkę z żywicy.</p>
         <div class="hero-price-checker" aria-label="Szybkie sprawdzenie ceny figurki">
           <label class="hero-price-checker-label" for="hero-price-size">Sprawdź cenę figurki</label>
-          <div class="hero-price-checker-row">
+          <div class="hero-price-checker-row" id="hero-price-checker-row">
             <div class="hero-price-size-control">
               <input id="hero-price-size" type="number" min="20" max="250" step="1" inputmode="numeric" placeholder="np. 100">
               <span class="hero-price-unit" aria-hidden="true">mm</span>
             </div>
-            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite">Cena pojawi się tutaj</output>
+            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite" hidden></output>
           </div>
           <div class="hero-price-promo" id="hero-price-promo" aria-label="Ceny zależne od liczby projektów" hidden>
             <div class="hero-price-promo-track" aria-hidden="true">
@@ -3025,7 +3029,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261212-hero-price-v2"></script>
+<script type="module" src="order-form.mjs?v=20261212-hero-price-v3"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
