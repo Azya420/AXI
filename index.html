@@ -1333,6 +1333,7 @@
     .process-steps{ grid-template-columns:repeat(2, 1fr); }
     .process-steps::before{ display:none; }
     .commission-grid{ grid-template-columns:1fr; gap:40px; }
+    #promo-spotlight{ scroll-margin-top:144px; }
     .social-grid{ grid-template-columns:1fr; }
     .form-row{ grid-template-columns:1fr; }
   }
@@ -2553,6 +2554,24 @@
 
       return { pause: pauseDrift };
     }
+
+    // Na telefonie pomijamy opis wprowadzający i pokazujemy od razu
+    // ofertę ilościową oraz znajdujący się bezpośrednio pod nią formularz.
+    document.querySelectorAll('a[href="#zamow"]').forEach(function(link){
+      link.addEventListener('click', function(event){
+        if(!window.matchMedia('(max-width: 900px)').matches) return;
+        var mobileFormTarget = document.getElementById('promo-spotlight');
+        if(!mobileFormTarget) return;
+        event.preventDefault();
+        if(window.location.hash !== '#zamow' && window.history && window.history.pushState){
+          window.history.pushState(null, '', '#zamow');
+        }
+        mobileFormTarget.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      });
+    });
 
     initDriftCarousel(
       document.getElementById('gallery-track'),
