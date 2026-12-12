@@ -26,6 +26,7 @@ export function initOrderForm(win) {
 
   const heroPriceSize = byId('hero-price-size');
   const heroPriceResult = byId('hero-price-result');
+  const heroPriceChecker = heroPriceSize?.closest('.hero-price-checker');
   const heroPriceRow = byId('hero-price-checker-row');
   const heroPricePromo = byId('hero-price-promo');
   const heroPromoPrice1 = byId('hero-promo-price-1');
@@ -38,6 +39,7 @@ export function initOrderForm(win) {
       heroPriceResult.textContent = '';
       heroPriceResult.hidden = true;
       heroPriceResult.classList.remove('is-error');
+      if (heroPriceChecker) heroPriceChecker.classList.remove('has-result');
       if (heroPriceRow) heroPriceRow.classList.remove('has-result');
       if (heroPricePromo) heroPricePromo.hidden = true;
       return;
@@ -45,6 +47,7 @@ export function initOrderForm(win) {
     const size = Number(rawSize);
     const price = getPrice(size);
     heroPriceResult.hidden = false;
+    if (heroPriceChecker) heroPriceChecker.classList.add('has-result');
     if (heroPriceRow) heroPriceRow.classList.add('has-result');
     heroPriceResult.textContent = price ? 'Cena: ' + formatPrice(price.amount) : 'Zakres: 20–250 mm';
     heroPriceResult.classList.toggle('is-error', !price);

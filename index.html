@@ -1488,8 +1488,15 @@
     color:#c8bdd5;
   }
   .hero-price-checker{
-    max-width:470px;
+    max-width:292px;
     margin:-7px 0 24px;
+    transition:max-width .2s ease;
+  }
+  .hero-price-checker.has-result{
+    max-width:470px;
+  }
+  .hero-price-checker{
+
     padding:14px;
     border:1px solid rgba(167,139,250,.34);
     border-left:3px solid var(--bronze);
@@ -3029,7 +3036,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261212-hero-price-v3"></script>
+<script type="module" src="order-form.mjs?v=20261212-hero-price-v4"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
