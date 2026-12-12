@@ -6,6 +6,10 @@ import { handleCheckout, stripeParameters } from '../api/checkout.mjs';
 import { PRICING_VERSION } from '../pricing.mjs';
 
 const config = { stripeKey: 'rk_test_fixture', siteOrigin: 'https://axi3d.pl' };
+const previewAssetVersion = process.env.RENDER_GIT_COMMIT
+  ? process.env.RENDER_GIT_COMMIT.slice(0, 12)
+  : '20261209-gallery-preview-v1';
+const previewAsset = filename => `/preview/assets/${filename}?v=${previewAssetVersion}`;
 test('preview assets require a test key and never expose arbitrary repository files', async () => {
   assert.ok(isTestKey('sk_test_fixture'));
   for (const stripeKey of [undefined, '', 'pk_test_fixture', 'rk_live_fixture', 'sk_live_fixture']) {
@@ -19,13 +23,13 @@ test('preview assets require a test key and never expose arbitrary repository fi
   }
   assert.equal((await previewResponse('/preview/', 'POST', config)).status, 405);
 });
-test('preview renders the actual form, preserves navigation, loads public images and excludes analytics', async () => {
+test('preview renders the actual form, preserves navigation, loads branch images and excludes analytics', async () => {
   const response = await previewResponse('/preview/', 'GET', config);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
   const html = await response.text();
-  assert.match(html, /PODGLĄD TESTOWY/);
+  assert.doesNotMatch(html, /PODGLĄD TESTOWY/);
   assert.match(html, /id="add-figurine-btn"/);
   assert.match(html, /class="photo-upload-button" for="photos">Dodaj zdjęcie<\/label>/);
   assert.match(html, /<body id="top">/);
@@ -46,7 +50,22 @@ test('preview renders the actual form, preserves navigation, loads public images
   assert.ok(html.indexOf('id="promo-spotlight"') < html.indexOf('<form id="commission-form"'));
   assert.ok(!html.includes('id="shipping-cost-label"'));
   assert.ok(!html.includes('preview-send-basin'));
-  assert.match(html, /src="https:\/\/axi3d.pl\/logo%20white.png"/);
+  assert.ok(html.includes(`src="${previewAsset('logo%20white.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('DUCHZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('KAMIENNYWOJOWNIKZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('PTAKZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-ref="${previewAsset('ANIOLZDJKLIENTA.avif')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('ANIOLZDJFIG.png')}"`));
+  assert.match(html, /<h3>Anioł<\/h3>/);
+  assert.match(html, /var lbImg = document\.getElementById\('lightbox-img'\);[\s\S]*var lbPhotoTimer = null;/);
+  assert.match(html, /var lbPhotoRequestId = 0;/);
+  assert.match(html, /function loadLightboxPhoto\(src, requestId\)[\s\S]*lbImg\.getAttribute\('src'\) !== src/);
+  assert.match(html, /function openLightbox\(card\)[\s\S]*lbImg\.classList\.add\('is-switching'\);[\s\S]*lbImg\.removeAttribute\('src'\);/);
+  assert.match(html, /function closeLightbox\(\)[\s\S]*lbPhotoRequestId \+= 1;[\s\S]*lbImg\.removeAttribute\('src'\);/);
+  assert.match(html, /\.lightbox-media img\{ width:100%; height:100%; object-fit:contain; display:block; \}/);
+  assert.match(html, /\.lightbox-photo-nav svg\{[\s\S]*stroke-linecap:round;/);
+  assert.match(html, /id="lightbox-photo-next"[\s\S]*<path d="M9 18l6-6-6-6"><\/path>/);
+  assert.doesNotMatch(html, /scale\(\.985\)/);
   assert.match(html, /href="#zamow"/);
   assert.ok(!html.includes('data-field="sale-badge"'));
   assert.match(html, /Paczkomat InPost \(16,49 zł\)/);
@@ -67,6 +86,21 @@ test('preview does not rewrite remote references or empty image placeholders', (
   assert.match(html, /src=""/);
   assert.match(html, /src="https:\/\/cdn.example\/photo.png"/);
   assert.match(html, /href="https:\/\/axi3d.pl\/regulamin.html"/);
+});
+test('preview serves only whitelisted image assets from the gallery branch', async () => {
+  const html = renderPreviewHtml('<img src="logo%20white.png" data-alt-full="DUCHZDJFIG.png" data-ref="DUCHMIN.png,PTAKMIN.png">', config.siteOrigin);
+  assert.ok(html.includes(`src="${previewAsset('logo%20white.png')}"`));
+  assert.ok(html.includes(`data-alt-full="${previewAsset('DUCHZDJFIG.png')}"`));
+  assert.ok(html.includes(`data-ref="${previewAsset('DUCHMIN.png')},${previewAsset('PTAKMIN.png')}"`));
+  const image = await previewResponse('/preview/assets/logo%20white.png', 'GET', config);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('Content-Type'), 'image/png');
+  assert.ok((await image.arrayBuffer()).byteLength > 100);
+  const avif = await previewResponse('/preview/assets/ANIOLZDJKLIENTA.avif', 'GET', config);
+  assert.equal(avif.status, 200);
+  assert.equal(avif.headers.get('Content-Type'), 'image/avif');
+  assert.ok((await avif.arrayBuffer()).byteLength > 100);
+  assert.equal((await previewResponse('/preview/assets/api%2Fserver.mjs', 'GET', config)).status, 404);
 });
 test('preview checkout returns to preview and rejects any non-test Stripe session', async () => {
   const order = { pricingVersion: PRICING_VERSION, termsAccepted: true, orderId: '3b6ad9b4-1c7d-42e2-b05d-3475a78c4d1e', email: 'test@example.com', customerName: 'Jan Kowalski', deliveryDestination: 'GLI01 — Rynek 1, Gliwice', deliveryMethod: 'locker', items: [{ size: 32 }] };

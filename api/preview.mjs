@@ -1,20 +1,31 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 export const isTestKey = key => typeof key === 'string' && /^(?:rk|sk)_test_/.test(key);
 
+const PREVIEW_ASSET_VERSION = process.env.RENDER_GIT_COMMIT
+  ? process.env.RENDER_GIT_COMMIT.slice(0, 12)
+  : '20261209-gallery-preview-v1';
+
+function previewAssetPath(value) {
+  const match = value.match(/^([^?#]*)([?#].*)?$/);
+  let filename = match?.[1] || value;
+  try { filename = decodeURIComponent(filename); } catch { /* Whitelista odrzuci nieprawidłowy adres. */ }
+  return '/preview/assets/' + encodeURIComponent(filename) + (match?.[2] || '?v=' + PREVIEW_ASSET_VERSION);
+}
+
 export function renderPreviewHtml(source, siteOrigin) {
-  const notice = `<aside class="axi-preview-notice" aria-label="Podgląd testowy">
-    <strong>PODGLĄD TESTOWY — płatności bez prawdziwych pieniędzy</strong>
-    <p>Dodawaj figurki i sprawdzaj sumę. W tym podglądzie zgłoszenie i zdjęcia nie są wysyłane do Basin.
-    Używaj fikcyjnych danych i przykładowych zdjęć.</p>
-    <a href="#zamow">Przejdź do nowego formularza ↓</a>
-  </aside>`;
   let html = source
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, script => script.includes('var GA_ID') ? '' : script)
     .replace(/<script\b[^>]*\bdata-analytics\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/\b(src|href|data-full|data-ref)="([^"]+)"/g, (full, attribute, value) => {
+    .replace(/\b(src|href|data-full|data-alt-full|data-ref)="([^"]+)"/g, (full, attribute, value) => {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return full;
-      if (/\.(?:png|jpe?g|webp|svg|gif|ico)(?:[?#]|$)/i.test(value) || value === 'regulamin.html') {
+      if (/\.(?:png|jpe?g|webp|avif|svg|gif|ico)(?:[?#]|$)/i.test(value)) {
+        const rewritten = attribute === 'data-ref'
+          ? value.split(',').map(previewAssetPath).join(',')
+          : previewAssetPath(value);
+        return attribute + '="' + rewritten + '"';
+      }
+      if (value === 'regulamin.html') {
         return attribute + '="' + new URL(value, siteOrigin + '/').href + '"';
       }
       return full;
@@ -22,11 +33,8 @@ export function renderPreviewHtml(source, siteOrigin) {
     .replace(/<title>[\s\S]*?<\/title>/i, '<title>TEST — nowy formularz AXI3D</title>')
     .replace('</head>', `<meta name="robots" content="noindex,nofollow">
 <style>
-.axi-preview-notice{position:relative;margin-top:90px;padding:20px 6%;background:#fff1bc;color:#211b0d;font:15px/1.5 sans-serif}
-.axi-preview-notice p{margin:8px 0}.axi-preview-notice a{color:#211b0d;text-decoration:underline}
 #cookie-banner{display:none!important}
-</style></head>`)
-    .replace(/(<body\b[^>]*>)/i, '$1' + notice);
+</style></head>`);
   return html;
 }
 
@@ -43,6 +51,20 @@ const modules = {
   '/preview/pricing.mjs': new URL('../pricing.mjs', import.meta.url)
 };
 
+const assetTypes = new Map([
+  ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'], ['.avif', 'image/avif'],
+  ['.svg', 'image/svg+xml'], ['.gif', 'image/gif'], ['.ico', 'image/x-icon']
+]);
+const assetRoot = new URL('../', import.meta.url);
+const assets = new Map((await readdir(assetRoot, { withFileTypes: true }))
+  .filter(entry => entry.isFile())
+  .map(entry => [entry, entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase()])
+  .filter(([, extension]) => assetTypes.has(extension))
+  .map(([entry, extension]) => [
+    '/preview/assets/' + encodeURIComponent(entry.name),
+    { file: new URL(entry.name, assetRoot), type: assetTypes.get(extension) }
+  ]));
+
 export async function previewResponse(pathname, method, config) {
   if (!isTestKey(config.stripeKey)) return new Response('Podgląd testowy jest wyłączony.', { status: 404, headers });
   if (!['GET', 'HEAD'].includes(method)) return new Response(null, { status: 405, headers });
@@ -50,6 +72,12 @@ export async function previewResponse(pathname, method, config) {
   if (pathname === '/preview') return new Response(null, { status: 307, headers: { ...headers, Location: '/preview/' } });
   if (pathname === '/preview/' || pathname === '/preview/index.html') {
     return send(renderPreviewHtml(await readFile(new URL('../index.html', import.meta.url), 'utf8'), config.siteOrigin), 'text/html');
+  }
+  if (assets.has(pathname)) {
+    const asset = assets.get(pathname);
+    return new Response(method === 'HEAD' ? null : await readFile(asset.file), {
+      headers: { ...headers, 'Content-Type': asset.type }
+    });
   }
   if (Object.hasOwn(modules, pathname)) return send(await readFile(modules[pathname], 'utf8'), 'text/javascript');
   if (pathname === '/preview/checkout-config.js') {

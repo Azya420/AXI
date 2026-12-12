@@ -588,7 +588,56 @@
     min-height:220px;
   }
   .lightbox-media-item + .lightbox-media-item{ border-top:1px solid var(--line); }
-  .lightbox-media img{ width:100%; height:100%; object-fit:contain; }
+  .lightbox-media img{ width:100%; height:100%; object-fit:contain; display:block; }
+  #lightbox-img{
+    transition:opacity .24s ease;
+  }
+  #lightbox-img.is-switching{
+    opacity:0;
+  }
+  .lightbox-photo-nav{
+    position:absolute;
+    top:50%;
+    z-index:2;
+    width:46px;
+    height:46px;
+    padding:0;
+    border:1px solid rgba(255,255,255,.3);
+    border-radius:50%;
+    background:linear-gradient(145deg, rgba(32,20,43,.9), rgba(13,8,19,.86));
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transform:translateY(-50%);
+    backdrop-filter:blur(5px);
+    box-shadow:0 7px 22px rgba(0,0,0,.32), inset 0 0 0 1px rgba(255,255,255,.04);
+    transition:border-color .2s, color .2s, background .2s, transform .2s, box-shadow .2s;
+  }
+  .lightbox-photo-nav:hover,
+  .lightbox-photo-nav:focus-visible{
+    border-color:var(--violet-bright);
+    color:var(--violet-bright);
+    background:linear-gradient(145deg, rgba(42,25,57,.96), rgba(18,10,26,.94));
+    transform:translateY(-50%) scale(1.06);
+    box-shadow:0 8px 26px rgba(109,40,217,.3), inset 0 0 0 1px rgba(255,255,255,.08);
+    outline:none;
+  }
+  .lightbox-photo-nav[hidden]{ display:none; }
+  .lightbox-photo-nav svg{
+    width:20px;
+    height:20px;
+    display:block;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:2.25;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    pointer-events:none;
+  }
+  .lightbox-photo-prev{ left:16px; }
+  .lightbox-photo-next{ right:16px; }
   .lightbox-media-label{
     display:block;
     margin-bottom:8px;
@@ -664,6 +713,7 @@
   @media (max-width: 700px){
     .lightbox-panel{ grid-template-columns:1fr; grid-template-rows:auto auto; max-height:88vh; overflow-y:auto; }
     .lightbox-media{ min-height:0; max-height:none; overflow-y:visible; }
+    .lightbox-photo-nav{ width:42px; height:42px; }
   }
 
   /* ---------- JOURNEY IMAGE LIGHTBOX (hero) ---------- */
@@ -958,6 +1008,8 @@
   .size-tip-content img{
     width:100%; height:210px; object-fit:contain;
   }
+  .size-tip-content img.size-tip-image-primary{ height:250px; }
+  .size-tip-content img.size-tip-image-secondary{ height:280px; }
   @media (max-width:560px){
     .size-info-tip .info-tip-text{
       position:fixed;
@@ -981,6 +1033,8 @@
     .size-tip-item{ display:flex; flex-direction:column; gap:6px; }
     .size-tip-item + .size-tip-item{ border-left:0; border-top:1px solid var(--line); padding-left:0; padding-top:8px; }
     .size-tip-content img{ width:100%; height:auto; max-height:135px; object-fit:contain; }
+    .size-tip-content img.size-tip-image-primary{ max-height:160px; }
+    .size-tip-content img.size-tip-image-secondary{ max-height:180px; }
   }
   input, select, textarea{
     width:100%;
@@ -1279,6 +1333,7 @@
     .process-steps{ grid-template-columns:repeat(2, 1fr); }
     .process-steps::before{ display:none; }
     .commission-grid{ grid-template-columns:1fr; gap:40px; }
+    #promo-spotlight{ scroll-margin-top:126px; }
     .social-grid{ grid-template-columns:1fr; }
     .form-row{ grid-template-columns:1fr; }
   }
@@ -1402,8 +1457,9 @@
     .hero-v2-copy .eyebrow{ animation:copy-rise .6s ease .04s both; }
     .hero-v2-copy h1{ animation:copy-rise .6s ease .1s both; }
     .hero-v2-copy .lead{ animation:copy-rise .6s ease .18s both; }
-    .hero-v2-copy .hero-ctas{ animation:copy-rise .6s ease .26s both; }
-    .hero-trust{ animation:copy-rise .6s ease .34s both; }
+    .hero-price-checker{ animation:copy-rise .6s ease .25s both; }
+    .hero-v2-copy .hero-ctas{ animation:copy-rise .6s ease .32s both; }
+    .hero-trust{ animation:copy-rise .6s ease .39s both; }
     @keyframes copy-rise{
       from{ opacity:0; translate:0 16px; }
       to{ opacity:1; translate:0 0; }
@@ -1431,6 +1487,123 @@
     line-height:1.75;
     color:#c8bdd5;
   }
+  .hero-price-checker{
+    max-width:292px;
+    margin:-7px 0 24px;
+    transition:max-width .2s ease;
+  }
+  .hero-price-checker.has-result{
+    max-width:470px;
+  }
+  .hero-price-checker{
+
+    padding:14px;
+    border:1px solid rgba(167,139,250,.34);
+    border-left:3px solid var(--bronze);
+    background:linear-gradient(135deg,rgba(31,19,48,.84),rgba(16,9,22,.88));
+    box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .hero-price-checker-label{
+    display:block;
+    margin-bottom:9px;
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono',monospace;
+    font-size:.7rem;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+  }
+  .hero-price-checker-row{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    align-items:stretch;
+  }
+  .hero-price-checker-row.has-result{
+    grid-template-columns:minmax(0,1fr) minmax(150px,.86fr);
+  }
+  .hero-price-result[hidden]{ display:none; }
+  .hero-price-size-control{ position:relative; min-width:0; }
+  .hero-price-size-control input{
+    height:48px;
+    padding:12px 49px 12px 14px;
+    border-color:rgba(167,139,250,.32);
+    background:rgba(8,3,18,.72);
+    font-size:.92rem;
+  }
+  .hero-price-size-control input::placeholder{ color:var(--ink-faint); }
+  .hero-price-unit{
+    position:absolute;
+    top:50%;
+    right:14px;
+    translate:0 -50%;
+    color:var(--ink-faint);
+    font:600 .72rem 'JetBrains Mono',monospace;
+    pointer-events:none;
+  }
+  .hero-price-result{
+    min-height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 13px;
+    border:1px solid rgba(201,162,75,.38);
+    background:rgba(201,162,75,.075);
+    color:var(--bronze);
+    font:600 .98rem 'Cinzel',serif;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .hero-price-result.is-error{
+    color:#ffb4b4;
+    border-color:rgba(255,180,180,.3);
+    background:rgba(255,180,180,.045);
+    font:500 .72rem 'Sora',sans-serif;
+  }
+  .hero-price-promo[hidden]{ display:none; }
+  .hero-price-promo{ margin-top:13px; padding:7px 3px 1px; }
+  .hero-price-promo-track{
+    position:relative;
+    height:5px;
+    margin:0 12px 8px;
+    border-radius:99px;
+    background:rgba(167,139,250,.18);
+  }
+  .hero-price-promo-fill{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:0;
+    border-radius:inherit;
+    background:linear-gradient(90deg,var(--violet-bright),var(--bronze));
+  }
+  .hero-price-promo-dot{
+    position:absolute;
+    top:50%;
+    width:11px;
+    height:11px;
+    translate:-50% -50%;
+    border-radius:50%;
+    border:2px solid var(--ink-faint);
+    background:var(--bg-card);
+  }
+  .hero-price-promo-dot:nth-of-type(2){ left:0; }
+  .hero-price-promo-dot:nth-of-type(3){ left:50%; }
+  .hero-price-promo-dot:nth-of-type(4){ left:100%; }
+  .hero-price-promo-dot.active{
+    border-color:#ead29b;
+    background:var(--bronze);
+    box-shadow:0 0 0 3px rgba(201,162,75,.11);
+  }
+  .hero-price-promo-steps{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+    color:var(--ink-faint);
+    font:500 .59rem/1.35 'JetBrains Mono',monospace;
+  }
+  .hero-price-promo-steps span:nth-child(2){ text-align:center; }
+  .hero-price-promo-steps span:last-child{ text-align:right; }
+  .hero-price-promo-steps .active{ color:var(--bronze); }
+  .hero-price-promo-steps b{ color:inherit; font:inherit; white-space:nowrap; }
   .hero-v2-copy .hero-ctas{
     gap:12px;
   }
@@ -1730,6 +1903,27 @@
       line-height:1.68;
       margin-bottom:25px;
     }
+    .hero-price-checker{
+      margin-bottom:20px;
+      padding:12px;
+    }
+    .hero-price-checker-row{ gap:8px; }
+    .hero-price-checker-row.has-result{
+      grid-template-columns:minmax(0,1fr) minmax(124px,.82fr);
+    }
+    .hero-price-size-control input{
+      height:46px;
+      padding-left:11px;
+      font-size:.84rem;
+    }
+    .hero-price-result{
+      min-height:46px;
+      padding:8px;
+      font-size:.82rem;
+    }
+    .hero-price-result.is-error{ font-size:.65rem; }
+    .hero-price-promo{ margin-top:11px; }
+    .hero-price-promo-steps{ gap:3px; font-size:.53rem; }
     .hero-v2-copy .hero-ctas{
       display:grid;
       grid-template-columns:1fr;
@@ -1839,6 +2033,29 @@
         <div class="eyebrow">Od pomysłu do figurki</div>
         <h1>Zamień swój pomysł<br><em>w prawdziwą figurkę</em></h1>
         <p class="lead">Wyślij opis, szkic, kartę postaci lub zdjęcia. Stworzymy model 3D, prześlemy Ci go do akceptacji a potem zamienimy w wysokiej jakości figurkę z żywicy.</p>
+        <div class="hero-price-checker" aria-label="Szybkie sprawdzenie ceny figurki">
+          <label class="hero-price-checker-label" for="hero-price-size">Wpisz rozmiar i sprawdź cenę</label>
+          <div class="hero-price-checker-row" id="hero-price-checker-row">
+            <div class="hero-price-size-control">
+              <input id="hero-price-size" type="number" min="20" max="250" step="1" inputmode="numeric" placeholder="np. 100">
+              <span class="hero-price-unit" aria-hidden="true">mm</span>
+            </div>
+            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite" hidden></output>
+          </div>
+          <div class="hero-price-promo" id="hero-price-promo" aria-label="Ceny zależne od liczby projektów" hidden>
+            <div class="hero-price-promo-track" aria-hidden="true">
+              <span class="hero-price-promo-fill"></span>
+              <span class="hero-price-promo-dot active"></span>
+              <span class="hero-price-promo-dot"></span>
+              <span class="hero-price-promo-dot"></span>
+            </div>
+            <div class="hero-price-promo-steps">
+              <span class="active">1 projekt<br><b id="hero-promo-price-1"></b></span>
+              <span>2 projekty<br><b id="hero-promo-price-2"></b></span>
+              <span>3+ projekty<br><b id="hero-promo-price-3"></b></span>
+            </div>
+          </div>
+        </div>
         <div class="hero-ctas">
           <a href="#zamow" class="btn btn-primary">Stwórz swoją figurkę</a>
           <a href="#prace" class="btn btn-ghost">Zobacz realizacje</a>
@@ -2053,19 +2270,9 @@
         </div>
       </div>
       <div class="gallery-track" id="gallery-track">
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="ŁOTRZYCAZDJKLIENTA.jpg">
-          <div class="fig-stage">
-            <img src="ŁOTRZYCAMIN.png" data-full="ŁOTRZYCAZDJGOTOWE.png" alt="Łotrzyca" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Łotrzyca</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">55 mm</span></div>
-          </div>
-        </div>
-
         <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="DUCHZDJKLIENTA.png">
           <div class="fig-stage">
-            <img src="DUCHMIN.png" data-full="DUCHZDJGOTOWE.png" alt="Duch" style="object-position:center 50%;">
+            <img src="DUCHMIN.png" data-full="DUCHZDJGOTOWE.JPG" data-alt-full="DUCHZDJFIG.png" alt="Duch" style="object-position:center 50%;">
           </div>
           <div class="fig-info">
             <h3>Duch</h3>
@@ -2073,9 +2280,89 @@
           </div>
         </div>
 
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="KAMIENNYWOJOWNIKZDJKLIENTA.jpg,KAMIENNYWOJOWNIKZDJKLIENTA2.webp">
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="ANIOLZDJKLIENTA.avif">
           <div class="fig-stage">
-            <img src="KAMIENNYWOJOWNIKMIN.png" data-full="KAMIENNYWOJOWNIKZDJGOTOWE.png" alt="Kamienny wojownik" style="object-position:center 50%;">
+            <img src="ANIOLMIN.png" data-full="ANIOLZDJGOTOWE.JPG" data-alt-full="ANIOLZDJFIG.png" alt="Anioł" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Anioł</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">55 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="CZARODZIEJKAZDJKLIENTA.png">
+          <div class="fig-stage">
+            <img src="CZARODZIEJKAMIN.png" data-full="CZARODZIEJKAZDJGOTOWE.JPG" data-alt-full="CZARODZIEJKAZDJFIG.png" alt="Czarodziejka" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Czarodziejka</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">60 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="KUSZNIKZDJKLIENTA.png">
+          <div class="fig-stage">
+            <img src="KUSZNIKMIN.png" data-full="KUSZNIKZDJGOTOWE.JPG" data-alt-full="KUSZNIKZDJFIG.png" alt="Kusznik" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Kusznik</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">80 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="NEKROMANTAZDJKLIENTA.jpg">
+          <div class="fig-stage">
+            <img src="NEKROMANTAMIN.png" data-full="NEKROMANTAZDJGOTOWE.png" data-alt-full="NEKROMANTAZDJFIG.png" alt="Nekromanta" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Nekromanta</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">50 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="PALADYNZDJKLIENTA.png">
+          <div class="fig-stage">
+            <img src="PALADYNMIN.png" data-full="PALADYNZDJGOTOWE.JPG" data-alt-full="PALADYNZDJFIG.png" alt="Paladyn" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Paladyn</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">39 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="SKRZYNIAZDJKLIENTA.png">
+          <div class="fig-stage">
+            <img src="SKRZYNIAMIN.png" data-full="SKRZYNIAZDJGOTOWE.JPG" data-alt-full="SKRZYNIAZDJFIG.png" alt="Skrzynia" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Skrzynia</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">80 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="STATEKKOSMICZNYZDJKLIENTA.png">
+          <div class="fig-stage">
+            <img src="STATEKKOSMICZNYMIN.png" data-full="STATEKKOSMICZNYZDJGOTOWE.JPG" data-alt-full="STATEKKOSMICZNYZDJFIG.png" alt="Statek kosmiczny" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Statek kosmiczny</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">40 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="WOJOWNIKZDJKLIENTA.PNG">
+          <div class="fig-stage">
+            <img src="WOJOWNIKMIN.png" data-full="WOJOWNIKZDJGOTOWE.JPG" data-alt-full="WOJOWNIKZDJFIG.png" alt="Wojownik" style="object-position:center 50%;">
+          </div>
+          <div class="fig-info">
+            <h3>Wojownik</h3>
+            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">35 mm</span></div>
+          </div>
+        </div>
+
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="KAMIENNYWOJOWNIKZDJKLIENTA.jpg,KAMIENNY%20WOJOWNIKZDJKLIENTA2.webp">
+          <div class="fig-stage">
+            <img src="KAMIENNYWOJOWNIKMIN.png" data-full="KAMIENNYWOJOWNIKZDJGOTOWE.JPG" data-alt-full="KAMIENNYWOJOWNIKZDJFIG.png" alt="Kamienny wojownik" style="object-position:center 50%;">
           </div>
           <div class="fig-info">
             <h3>Kamienny wojownik</h3>
@@ -2083,9 +2370,9 @@
           </div>
         </div>
 
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="KRASNOLUDZDJKLIENTA.png">
+        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="KRASNOLUDZDJKLIENTA.png,KRASNOLUDZDJKLIENTA.JPG">
           <div class="fig-stage">
-            <img src="KRASNOLUDMIN.png" data-full="KRASNOLUDZDJGOTOWE.jpg" alt="Krasnolud" style="object-position:center 50%;">
+            <img src="KRASNOLUDMIN.png" data-full="KRASNOLUDZDJGOTOWE.jpg" data-alt-full="KRASNOLUDZDJFIG.png" alt="Krasnolud" style="object-position:center 50%;">
           </div>
           <div class="fig-info">
             <h3>Krasnolud</h3>
@@ -2095,21 +2382,11 @@
 
         <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="PTAKZDJKLIENTA.jpg">
           <div class="fig-stage">
-            <img src="PTAKMIN.png" data-full="PTAKZDJGOTOWE.jpg" alt="Ptak" style="object-position:center 50%;">
+            <img src="PTAKMIN.png" data-full="PTAKZDJGOTOWE.JPG" data-alt-full="PTAKZDJFIG.png" alt="Ptak" style="object-position:center 50%;">
           </div>
           <div class="fig-info">
             <h3>Ptak</h3>
             <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">83 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="strzeleczdjklienta.jpg">
-          <div class="fig-stage">
-            <img src="Strzeleczdjgotowemin.png" data-full="Strzeleczdjgotowe.png" alt="Strażniczka" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Strażniczka</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">55 mm</span></div>
           </div>
         </div>
 
@@ -2122,88 +2399,6 @@
             <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
           </div>
         </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="lewzdjklienta.png">
-          <div class="fig-stage">
-            <img src="lewzdjgotowemin.png" data-full="lewzdjgotowe.png" alt="Lew wojownik" style="object-position:center 51%;">
-          </div>
-          <div class="fig-info">
-            <h3>Lew wojownik</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">42 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="ekiparpg1zdjklienta.jpg">
-          <div class="fig-stage">
-            <img src="ekiparpg1zdjgotowemin.png" data-full="ekiparpg1zdjgotowe.png" alt="Wojownik z magicznym dzbanem" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Wojownik z magicznym dzbanem</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-desc="Barbarzyński wódz orków z toporem na ramieniu, nosi pancerz z kości i trofeów i grube skórzane buty. Na pasie znajduje się czaszka.">
-          <div class="fig-stage">
-            <img src="topornikmin.png" data-full="topornik.png" alt="Ork Wojownik" style="object-position:center 51%;">
-          </div>
-          <div class="fig-info">
-            <h3>Ork Wojownik</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="kotzdjklienta.png">
-          <div class="fig-stage">
-            <img src="zdj88min.png" data-full="zdj88.png" alt="Kosmiczny Kot Klienta" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Kosmiczny Kot Klienta</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">60 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-desc="Zakapturzony, czujny tropiciel z długim łukiem i kołczanem strzał - cichy, leśny łucznik w stonowanym, skórzanym stroju.">
-          <div class="fig-stage">
-            <img src="lucznikzdjgotowemin.png" data-full="lucznikzdjgotowe.png" alt="Łucznik" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Łucznik</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-ref="smokzdjklienta.jpeg">
-          <div class="fig-stage">
-            <img src="smokzdjgotowemin.png" data-full="smokzdjgotowe.png" alt="Smok" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Smok</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
-          </div>
-        </div>
-
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-desc="Dowódca kawalerii w płaszczu i hełmie z pióropuszem, na koniu w marszu - zamówienie na finałową bitwę kampanii.">
-          <div class="fig-stage">
-            <img src="zdj66min.png" data-full="zdj66.png" alt="Wojownik na koniu" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Wojownik na koniu</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">32 mm</span></div>
-          </div>
-        </div>
-
-        <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-desc="Zaznaczone na czerwono ramiona miały wychodzić z barku - bark zaczyna się w miejscu żółtej kropki, więc trzeba je cofnąć i podnieść wyżej, tak żeby trzymały broń. Całość zaznaczona na zielono to broń. Głowę, zaznaczoną na czarno, usuwamy. W efekcie ma to wyglądać jak modliszka bez głowy, trzymająca nad karkiem broń w rękach." data-ref="kosmitazdjklienta.jpg">
-          <div class="fig-stage">
-            <img src="kosmitazdjgotowemin.png" data-full="kosmitazdjgotowe.png" alt="Kosmita" style="object-position:center 50%;">
-          </div>
-          <div class="fig-info">
-            <h3>Kosmita</h3>
-            <div class="fig-scale"><span class="fig-scale-label">Skala</span><span class="fig-scale-value">120 mm</span></div>
-          </div>
-        </div>
-
 
         <div class="fig-card" tabindex="0" role="button" aria-haspopup="dialog" data-desc="Masywny krasnoludzki wojownik w kapturze i z gęstą brodą - ciężka nitowana zbroja i ogromny, dwusieczny topór zdobiony krasnoludzkimi grawerunkami.">
           <div class="fig-stage">
@@ -2231,6 +2426,8 @@
         <div class="lightbox-media-item">
           <img id="lightbox-img" src="" alt="">
           <div class="lightbox-print-label">Wydruk 3D</div>
+          <button type="button" class="lightbox-photo-nav lightbox-photo-prev" id="lightbox-photo-prev" aria-label="Pokaż poprzednie zdjęcie" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+          <button type="button" class="lightbox-photo-nav lightbox-photo-next" id="lightbox-photo-next" aria-label="Pokaż następne zdjęcie" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
         </div>
       </div>
       <div class="lightbox-info">
@@ -2261,6 +2458,8 @@
   document.addEventListener('DOMContentLoaded', function(){
     var lightbox = document.getElementById('fig-lightbox');
     var lbImg = document.getElementById('lightbox-img');
+    var lbPhotoPrev = document.getElementById('lightbox-photo-prev');
+    var lbPhotoNext = document.getElementById('lightbox-photo-next');
     var lbRefWrap = document.getElementById('lightbox-ref-wrap');
     var lbDescWrap = document.getElementById('lightbox-desc-wrap');
     var lbRefList = document.getElementById('lightbox-ref-list');
@@ -2270,6 +2469,11 @@
     var closeBtn = document.getElementById('lightbox-close');
     var backdrop = document.getElementById('lightbox-backdrop');
     var lastFocused = null;
+    var lbPrimaryPhoto = '';
+    var lbAlternatePhoto = '';
+    var lbShowingAlternate = false;
+    var lbPhotoTimer = null;
+    var lbPhotoRequestId = 0;
 
     var galleryModal = document.getElementById('gallery-all-modal');
     var galleryModalGrid = document.getElementById('gallery-modal-grid');
@@ -2308,11 +2512,55 @@
     galleryModalClose.addEventListener('click', closeGalleryModal);
     galleryModalBackdrop.addEventListener('click', closeGalleryModal);
 
+    function updateLightboxPhotoNav(){
+      var hasAlternate = Boolean(lbAlternatePhoto);
+      lbPhotoNext.hidden = !hasAlternate || lbShowingAlternate;
+      lbPhotoPrev.hidden = !hasAlternate || !lbShowingAlternate;
+    }
+
+    function loadLightboxPhoto(src, requestId){
+      var reveal = function(){
+        if(requestId !== lbPhotoRequestId || lbImg.getAttribute('src') !== src) return;
+        window.requestAnimationFrame(function(){
+          if(requestId === lbPhotoRequestId) lbImg.classList.remove('is-switching');
+        });
+      };
+      lbImg.addEventListener('load', reveal, { once:true });
+      lbImg.src = src;
+      if(lbImg.complete && lbImg.naturalWidth) reveal();
+    }
+
+    function showLightboxPhoto(showAlternate){
+      if(!lbAlternatePhoto || showAlternate === lbShowingAlternate) return;
+      var target = showAlternate ? lbAlternatePhoto : lbPrimaryPhoto;
+      window.clearTimeout(lbPhotoTimer);
+      var photoRequestId = ++lbPhotoRequestId;
+      lbImg.classList.add('is-switching');
+      lbPhotoTimer = window.setTimeout(function(){
+        if(photoRequestId !== lbPhotoRequestId) return;
+        lbImg.removeAttribute('src');
+        loadLightboxPhoto(target, photoRequestId);
+        lbShowingAlternate = showAlternate;
+        updateLightboxPhotoNav();
+      }, 170);
+    }
+
     function openLightbox(card){
       var img = card.querySelector('img');
       var scaleValue = card.querySelector('.fig-scale-value');
       var refSrc = card.getAttribute('data-ref');
-      lbImg.src = img.getAttribute('data-full') || img.src;
+      window.clearTimeout(lbPhotoTimer);
+      var photoRequestId = ++lbPhotoRequestId;
+      lbImg.classList.add('is-switching');
+      lbImg.removeAttribute('src');
+      lbPrimaryPhoto = img.getAttribute('data-full') || img.src;
+      lbAlternatePhoto = img.getAttribute('data-alt-full') || '';
+      lbShowingAlternate = false;
+      if(lbAlternatePhoto){
+        var preloadPhoto = new Image();
+        preloadPhoto.src = lbAlternatePhoto;
+      }
+      updateLightboxPhotoNav();
       lbImg.alt = img.alt;
       lbTitle.textContent = card.querySelector('h3').textContent;
       lbScale.textContent = scaleValue ? scaleValue.textContent : '';
@@ -2341,8 +2589,15 @@
       lightbox.setAttribute('aria-hidden', 'false');
       updateBodyScrollLock();
       closeBtn.focus();
+      loadLightboxPhoto(lbPrimaryPhoto, photoRequestId);
     }
+    lbPhotoNext.addEventListener('click', function(){ showLightboxPhoto(true); });
+    lbPhotoPrev.addEventListener('click', function(){ showLightboxPhoto(false); });
     function closeLightbox(){
+      window.clearTimeout(lbPhotoTimer);
+      lbPhotoRequestId += 1;
+      lbImg.classList.add('is-switching');
+      lbImg.removeAttribute('src');
       lightbox.classList.remove('active');
       lightbox.setAttribute('aria-hidden', 'true');
       updateBodyScrollLock();
@@ -2360,6 +2615,14 @@
     closeBtn.addEventListener('click', closeLightbox);
     backdrop.addEventListener('click', closeLightbox);
     document.addEventListener('keydown', function(e){
+      if(lightbox.classList.contains('active') && e.key === 'ArrowRight' && lbAlternatePhoto && !lbShowingAlternate){
+        showLightboxPhoto(true);
+        return;
+      }
+      if(lightbox.classList.contains('active') && e.key === 'ArrowLeft' && lbAlternatePhoto && lbShowingAlternate){
+        showLightboxPhoto(false);
+        return;
+      }
       if(e.key !== 'Escape') return;
       if(lightbox.classList.contains('active')) closeLightbox();
       else if(galleryModal.classList.contains('active')) closeGalleryModal();
@@ -2454,6 +2717,24 @@
       return { pause: pauseDrift };
     }
 
+    // Na telefonie pomijamy opis wprowadzający i pokazujemy od razu
+    // ofertę ilościową oraz znajdujący się bezpośrednio pod nią formularz.
+    document.querySelectorAll('a[href="#zamow"]').forEach(function(link){
+      link.addEventListener('click', function(event){
+        if(!window.matchMedia('(max-width: 900px)').matches) return;
+        var mobileFormTarget = document.getElementById('promo-spotlight');
+        if(!mobileFormTarget) return;
+        event.preventDefault();
+        if(window.location.hash !== '#zamow' && window.history && window.history.pushState){
+          window.history.pushState(null, '', '#zamow');
+        }
+        mobileFormTarget.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      });
+    });
+
     initDriftCarousel(
       document.getElementById('gallery-track'),
       document.querySelector('.gallery-nav'),
@@ -2483,14 +2764,39 @@
         <h2>Głosy graczy i kolekcjonerów</h2>
       </div>
       <div class="testi-track" id="testi-track">
-        <div class="testi-msg-card"><img src="opiniabeztla1.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames2.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames3.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames4.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames5.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames6.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames7.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
-        <div class="testi-msg-card"><img src="opiniames8.png" alt="Wiadomość od klienta z podziękowaniem za figurkę"></div>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%201.png" alt="Opinia 1 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%202.png" alt="Opinia 2 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%203.png" alt="Opinia 3 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%204.png" alt="Opinia 4 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%205.png" alt="Opinia 5 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%206.png" alt="Opinia 6 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%207.png" alt="Opinia 7 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%208.png" alt="Opinia 8 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%209.png" alt="Opinia 9 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%2010.png" alt="Opinia 10 klienta o AXI na Facebooku">
+        </a>
+        <a class="testi-msg-card" href="https://www.facebook.com/Axi3D/reviews" target="_blank" rel="noopener noreferrer" aria-label="Zobacz opinie AXI na Facebooku">
+          <img src="Opinia%2011.png" alt="Opinia 11 klienta o AXI na Facebooku">
+        </a>
       </div>
       <div class="testi-nav">
         <button type="button" class="hero-nav-btn" id="testi-prev" aria-label="Poprzednie opinie">‹</button>
@@ -2557,11 +2863,11 @@
                   <span class="size-tip-content">
                     <span class="size-tip-item">
                       <span>Domyślnie figurka zawiera standardową podstawkę, a wysokość postaci mierzymy od stóp do czubka głowy, bez podstawki. Możesz to zmienić w ustawieniach zaawansowanych.</span>
-                      <img src="Infografika.png" alt="Sposób pomiaru wysokości figurki od stóp do czubka głowy" loading="lazy">
+                      <img class="size-tip-image-primary" src="Infografika.png" alt="Sposób pomiaru wysokości figurki od stóp do czubka głowy" loading="lazy">
                     </span>
                     <span class="size-tip-item">
                       <span>Maksymalny wymiar figurki wynosi 25 cm. Jeśli przy wybranej wysokości jej szerokość lub długość przekroczyłaby ten limit, cały model zostanie proporcjonalnie pomniejszony, zachowując oryginalne proporcje.</span>
-                      <img src="Infografika 2.png" alt="Maksymalny wymiar figurki wynoszący 25 cm" loading="lazy">
+                      <img class="size-tip-image-secondary" src="Infografika2.png" alt="Maksymalny wymiar figurki wynoszący 25 cm" loading="lazy">
                     </span>
                   </span>
                 </span>
@@ -2730,7 +3036,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261126-p24-production-v1"></script>
+<script type="module" src="order-form.mjs?v=20261212-hero-price-v4"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
