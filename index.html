@@ -1548,6 +1548,51 @@
     background:rgba(255,180,180,.045);
     font:500 .72rem 'Sora',sans-serif;
   }
+  .hero-price-promo[hidden]{ display:none; }
+  .hero-price-promo{ margin-top:13px; padding:7px 3px 1px; }
+  .hero-price-promo-track{
+    position:relative;
+    height:5px;
+    margin:0 12px 8px;
+    border-radius:99px;
+    background:rgba(167,139,250,.18);
+  }
+  .hero-price-promo-fill{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:0;
+    border-radius:inherit;
+    background:linear-gradient(90deg,var(--violet-bright),var(--bronze));
+  }
+  .hero-price-promo-dot{
+    position:absolute;
+    top:50%;
+    width:11px;
+    height:11px;
+    translate:-50% -50%;
+    border-radius:50%;
+    border:2px solid var(--ink-faint);
+    background:var(--bg-card);
+  }
+  .hero-price-promo-dot:nth-of-type(2){ left:0; }
+  .hero-price-promo-dot:nth-of-type(3){ left:50%; }
+  .hero-price-promo-dot:nth-of-type(4){ left:100%; }
+  .hero-price-promo-dot.active{
+    border-color:#ead29b;
+    background:var(--bronze);
+    box-shadow:0 0 0 3px rgba(201,162,75,.11);
+  }
+  .hero-price-promo-steps{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:6px;
+    color:var(--ink-faint);
+    font:500 .59rem/1.35 'JetBrains Mono',monospace;
+  }
+  .hero-price-promo-steps span:nth-child(2){ text-align:center; }
+  .hero-price-promo-steps span:last-child{ text-align:right; }
+  .hero-price-promo-steps .active{ color:var(--bronze); }
+  .hero-price-promo-steps b{ color:inherit; font:inherit; white-space:nowrap; }
   .hero-v2-copy .hero-ctas{
     gap:12px;
   }
@@ -1866,6 +1911,8 @@
       font-size:.82rem;
     }
     .hero-price-result.is-error{ font-size:.65rem; }
+    .hero-price-promo{ margin-top:11px; }
+    .hero-price-promo-steps{ gap:3px; font-size:.53rem; }
     .hero-v2-copy .hero-ctas{
       display:grid;
       grid-template-columns:1fr;
@@ -1979,10 +2026,23 @@
           <label class="hero-price-checker-label" for="hero-price-size">Sprawdź cenę figurki</label>
           <div class="hero-price-checker-row">
             <div class="hero-price-size-control">
-              <input id="hero-price-size" type="number" min="20" max="250" step="1" inputmode="numeric" placeholder="Wpisz rozmiar">
+              <input id="hero-price-size" type="number" min="20" max="250" step="1" inputmode="numeric" placeholder="np. 100">
               <span class="hero-price-unit" aria-hidden="true">mm</span>
             </div>
-            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite">Wpisz rozmiar</output>
+            <output class="hero-price-result" id="hero-price-result" for="hero-price-size" aria-live="polite">Cena pojawi się tutaj</output>
+          </div>
+          <div class="hero-price-promo" id="hero-price-promo" aria-label="Ceny zależne od liczby projektów" hidden>
+            <div class="hero-price-promo-track" aria-hidden="true">
+              <span class="hero-price-promo-fill"></span>
+              <span class="hero-price-promo-dot active"></span>
+              <span class="hero-price-promo-dot"></span>
+              <span class="hero-price-promo-dot"></span>
+            </div>
+            <div class="hero-price-promo-steps">
+              <span class="active">1 projekt<br><b id="hero-promo-price-1"></b></span>
+              <span>2 projekty<br><b id="hero-promo-price-2"></b></span>
+              <span>3+ projekty<br><b id="hero-promo-price-3"></b></span>
+            </div>
           </div>
         </div>
         <div class="hero-ctas">
@@ -2965,7 +3025,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261212-hero-price-v1"></script>
+<script type="module" src="order-form.mjs?v=20261212-hero-price-v2"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

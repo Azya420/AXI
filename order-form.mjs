@@ -26,17 +26,28 @@ export function initOrderForm(win) {
 
   const heroPriceSize = byId('hero-price-size');
   const heroPriceResult = byId('hero-price-result');
+  const heroPricePromo = byId('hero-price-promo');
+  const heroPromoPrice1 = byId('hero-promo-price-1');
+  const heroPromoPrice2 = byId('hero-promo-price-2');
+  const heroPromoPrice3 = byId('hero-promo-price-3');
   function updateHeroPrice() {
     if (!heroPriceSize || !heroPriceResult) return;
     const rawSize = heroPriceSize.value.trim();
     if (!rawSize) {
-      heroPriceResult.textContent = 'Wpisz rozmiar';
+      heroPriceResult.textContent = 'Cena pojawi się tutaj';
       heroPriceResult.classList.remove('is-error');
+      if (heroPricePromo) heroPricePromo.hidden = true;
       return;
     }
-    const price = getPrice(Number(rawSize));
+    const size = Number(rawSize);
+    const price = getPrice(size);
     heroPriceResult.textContent = price ? 'Cena: ' + formatPrice(price.amount) : 'Zakres: 20–250 mm';
     heroPriceResult.classList.toggle('is-error', !price);
+    if (heroPricePromo) heroPricePromo.hidden = !price;
+    if (!price) return;
+    heroPromoPrice1.textContent = formatPrice(getPrice(size, 1).amount) + '/szt.';
+    heroPromoPrice2.textContent = formatPrice(getPrice(size, 2).amount) + '/szt.';
+    heroPromoPrice3.textContent = formatPrice(getPrice(size, BULK_MIN_FIGURINES).amount) + '/szt.';
   }
   if (heroPriceSize && heroPriceResult) {
     heroPriceSize.addEventListener('input', updateHeroPrice);
