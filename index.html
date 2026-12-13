@@ -2021,15 +2021,19 @@
   .holiday-popup-panel{
     position:relative;
     z-index:1;
-    width:min(620px,100%);
-    padding:42px 44px 38px;
+    width:min(860px,100%);
+    padding:42px 32px 38px 44px;
     border:1px solid rgba(201,162,75,.48);
     border-radius:4px;
     background:
       radial-gradient(circle at 100% 0,rgba(109,40,217,.2),transparent 42%),
       linear-gradient(145deg,#21142d,#140b1d 68%);
     box-shadow:0 28px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.04);
-    text-align:center;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(220px,280px);
+    align-items:center;
+    gap:24px;
+    overflow:hidden;
   }
   .holiday-popup-panel::before{
     content:'';
@@ -2041,16 +2045,9 @@
     translate:-50% 0;
     background:var(--bronze);
   }
-  .holiday-popup-kicker{
-    display:block;
-    margin-bottom:13px;
-    color:var(--bronze);
-    font:500 .7rem/1.3 'JetBrains Mono',monospace;
-    letter-spacing:.16em;
-    text-transform:uppercase;
-  }
+  .holiday-popup-copy{ position:relative; z-index:1; text-align:center; }
   .holiday-popup h2{
-    margin:0 32px 18px;
+    margin:0 0 18px;
     color:var(--ink);
     font:600 clamp(1.55rem,4vw,2.1rem)/1.2 'Cinzel',serif;
   }
@@ -2062,6 +2059,23 @@
     line-height:1.75;
   }
   .holiday-popup p strong{ color:var(--ink); font-weight:600; }
+  .holiday-popup-mascot{
+    align-self:stretch;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    margin:-24px -8px -38px -12px;
+    pointer-events:none;
+  }
+  .holiday-popup-mascot img{
+    display:block;
+    width:100%;
+    max-width:320px;
+    height:auto;
+    object-fit:contain;
+    object-position:center bottom;
+    filter:drop-shadow(0 18px 22px rgba(0,0,0,.42));
+  }
   .holiday-popup-close{
     position:absolute;
     top:12px;
@@ -2100,12 +2114,24 @@
     transform:translateY(-2px);
     outline:none;
   }
-  @media (max-width:600px){
+  @media (max-width:700px){
     .holiday-popup{ padding:16px; }
-    .holiday-popup-panel{ padding:38px 21px 28px; }
+    .holiday-popup-panel{
+      max-height:calc(100vh - 32px);
+      padding:38px 21px 0;
+      grid-template-columns:1fr;
+      gap:10px;
+      overflow-y:auto;
+    }
     .holiday-popup h2{ margin:0 24px 16px; font-size:1.45rem; }
     .holiday-popup p{ margin-bottom:23px; font-size:.88rem; line-height:1.68; }
     .holiday-popup-confirm{ width:100%; }
+    .holiday-popup-mascot{
+      width:190px;
+      max-width:60vw;
+      margin:2px auto -18px;
+    }
+    .holiday-popup-mascot img{ max-width:190px; max-height:190px; }
   }
 
 </style>
@@ -2116,9 +2142,14 @@
   <div class="holiday-popup-backdrop" id="holiday-popup-backdrop"></div>
   <section class="holiday-popup-panel" role="dialog" aria-modal="true" aria-labelledby="holiday-popup-title" aria-describedby="holiday-popup-description">
     <button type="button" class="holiday-popup-close" id="holiday-popup-close" aria-label="Zamknij komunikat">×</button>
-    <h2 id="holiday-popup-title">Świąteczna przerwa w wysyłkach 🎄</h2>
-    <p id="holiday-popup-description"><strong>Ale spokojnie...</strong> Zamówienia przyjmujemy bez zmian!<br><br>W tym czasie nadal tworzymy Wasze postacie oraz przesyłamy nagrania poglądowe modeli.<br><br>Zamówienia złożone od <strong>14 grudnia</strong> będą wysyłane od <strong>4 stycznia</strong>, a my już teraz możemy rozpocząć pracę nad Twoją wymarzoną figurką!</p>
-    <button type="button" class="holiday-popup-confirm" id="holiday-popup-confirm">Rozumiem</button>
+    <div class="holiday-popup-copy">
+      <h2 id="holiday-popup-title">Świąteczna przerwa w wysyłkach 🎄</h2>
+      <p id="holiday-popup-description"><strong>Ale spokojnie...</strong> Zamówienia przyjmujemy bez zmian!<br><br>W tym czasie nadal tworzymy Wasze postacie oraz przesyłamy nagrania poglądowe modeli.<br><br>Zamówienia złożone od <strong>14 grudnia</strong> będą wysyłane od <strong>4 stycznia</strong>, a my już teraz możemy rozpocząć pracę nad Twoją wymarzoną figurką!</p>
+      <button type="button" class="holiday-popup-confirm" id="holiday-popup-confirm">Rozumiem</button>
+    </div>
+    <div class="holiday-popup-mascot">
+      <img src="Swiateczna%20Maskotka.png" alt="Świąteczna maskotka AXI" fetchpriority="high">
+    </div>
   </section>
 </div>
 
