@@ -2030,7 +2030,7 @@
       linear-gradient(145deg,#21142d,#140b1d 68%);
     box-shadow:0 28px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.04);
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(220px,280px);
+    grid-template-columns:minmax(0,1fr) 330px;
     align-items:center;
     gap:24px;
     overflow:hidden;
@@ -2060,20 +2060,25 @@
   }
   .holiday-popup p strong{ color:var(--ink); font-weight:600; }
   .holiday-popup-mascot{
-    align-self:stretch;
+    position:absolute;
+    top:0;
+    right:0;
+    bottom:0;
+    width:370px;
     display:flex;
     align-items:flex-end;
-    justify-content:center;
-    margin:-24px -8px -38px -12px;
+    justify-content:flex-end;
+    margin:0;
     pointer-events:none;
   }
   .holiday-popup-mascot img{
     display:block;
-    width:100%;
-    max-width:320px;
-    height:auto;
+    width:auto;
+    max-width:none;
+    height:100%;
+    max-height:none;
     object-fit:contain;
-    object-position:center bottom;
+    object-position:right bottom;
     filter:drop-shadow(0 18px 22px rgba(0,0,0,.42));
   }
   .holiday-popup-close{
@@ -2127,11 +2132,16 @@
     .holiday-popup p{ margin-bottom:23px; font-size:.88rem; line-height:1.68; }
     .holiday-popup-confirm{ width:100%; }
     .holiday-popup-mascot{
+      position:relative;
+      top:auto;
+      right:auto;
+      bottom:auto;
       width:190px;
+      height:190px;
       max-width:60vw;
       margin:2px auto -18px;
     }
-    .holiday-popup-mascot img{ max-width:190px; max-height:190px; }
+    .holiday-popup-mascot img{ width:auto; max-width:190px; height:100%; max-height:190px; }
   }
 
 </style>
