@@ -858,6 +858,22 @@
   .base-dimensions{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .base-dimensions input:disabled{ opacity:.45; cursor:not-allowed; }
   .advanced-settings select{ width:100%; }
+  .measurement-choice{ position:relative; }
+  .measurement-choice span{ display:none; }
+  @media (max-width: 540px){
+    .measurement-choice span:not(:empty){
+      display:block; padding:12px 32px 12px 14px; font:0.92rem/1.45 'Sora',sans-serif;
+      color:var(--ink); background:var(--bg); border:1px solid var(--line);
+    }
+    .measurement-choice span:not(:empty)::after{
+      content:''; position:absolute; top:50%; right:14px; width:6px; height:6px;
+      border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg);
+    }
+    .measurement-choice span:not(:empty) + select{
+      position:absolute; inset:0; height:100%; opacity:0; font-size:16px;
+    }
+    .measurement-choice:focus-within span{ border-color:var(--violet-bright); }
+  }
   .figurine-actions{ display:flex; justify-content:flex-end; }
   .remove-figurine{ background:none; border:0; color:var(--ink-dim); cursor:pointer; text-decoration:underline; padding:8px; font:inherit; font-size:0.8rem; }
   .add-figurine{
@@ -3046,19 +3062,21 @@
                   <h4 class="advanced-settings-title">Postać</h4>
                   <div>
                     <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
-                      <label for="measurement-point" style="margin-bottom:0;">Wysokość postaci mierzona do</label>
+                      <label for="measurement-point" style="margin-bottom:0;">Wysokość postaci mierzona</label>
                       <span class="info-tip" tabindex="0" role="button" aria-label="Informacja o sposobie pomiaru wysokości postaci">
                         i
                         <span class="info-tip-text">Od stóp mierzymy do linii oczu, czubka głowy lub najwyższego punktu. Jeśli wybierzesz całą figurkę, pomiar zaczniemy od spodu podstawki.</span>
                       </span>
                     </div>
-                    <select id="measurement-point" data-field="measurement-point">
-                      <option value="eyes">Linii oczu</option>
-                      <option value="head" selected>Czubka głowy</option>
-                      <option value="highest">Najwyższego punktu</option>
-                      <option value="withBase">Cała figurka z podstawką</option>
-                    </select>
-                    <p class="copy-price-note" data-field="measurement-note" hidden>Od spodu podstawki do najwyższego punktu figurki.</p>
+                    <div class="measurement-choice">
+                      <span data-field="measurement-display" aria-hidden="true"></span>
+                      <select id="measurement-point" data-field="measurement-point">
+                        <option value="eyes">od stóp do linii oczu</option>
+                        <option value="head" selected>Od stóp do czubka głowy</option>
+                        <option value="highest">od stóp do najwyższego punktu</option>
+                        <option value="withBase">Od dołu podstawki do najwyższego punktu</option>
+                      </select>
+                    </div>
                   </div>
                 </section>
               </div>
@@ -3168,7 +3186,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-height-with-base"></script>
+<script type="module" src="order-form.mjs?v=20261217-height-labels"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

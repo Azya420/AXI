@@ -251,7 +251,7 @@ export function initOrderForm(win) {
       field(card, 'base-height').disabled = noBaseInput.checked;
       if (noBaseInput.checked && measurement.value === 'withBase') measurement.value = 'highest';
       measurement.querySelector('option[value="withBase"]').disabled = noBaseInput.checked;
-      field(card, 'measurement-note').hidden = measurement.value !== 'withBase';
+      field(card, 'measurement-display').textContent = measurement.selectedOptions[0]?.text || '';
       input.setCustomValidity('');
       copiesInput.setCustomValidity('');
       const price = getPrice(Number(input.value), all.length);
