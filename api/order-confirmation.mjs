@@ -56,6 +56,8 @@ function readItems(metadata) {
     const item = JSON.parse(metadata['order_item_' + (index + 1)] || 'null');
     if (!item || !Number.isInteger(item.size) || !Number.isSafeInteger(item.copies) || item.copies < 1) throw new Error('Invalid item metadata');
     const baseMode = item.baseMode === undefined ? 'standard' : item.baseMode;
+    const charactersPerBase = baseMode === 'none' ? null : item.charactersPerBase ?? 1;
+    if (baseMode !== 'none' && (!Number.isSafeInteger(charactersPerBase) || charactersPerBase < 1)) throw new Error('Invalid character count');
     const measurementPoint = item.measurementPoint === undefined ? 'head' : item.measurementPoint;
     if (!['standard', 'custom', 'none'].includes(baseMode) || !['eyes', 'head', 'highest', 'withBase'].includes(measurementPoint)) throw new Error('Invalid customization metadata');
     const baseDiameter = baseMode === 'custom' ? Number(item.baseDiameter) : null;
@@ -64,7 +66,7 @@ function readItems(metadata) {
     return {
       size: item.size, copies: item.copies,
       description: typeof item.description === 'string' && item.description ? item.description : 'Brak opisu',
-      baseMode, baseDiameter, baseHeight, measurementPoint
+      baseMode, baseDiameter, baseHeight, charactersPerBase, measurementPoint
     };
   });
 }
@@ -119,6 +121,7 @@ export function buildOrderEmail(session) {
     'Nazwa/opis: ' + item.description,
     'Wysokość figurki: ' + item.size + ' mm',
     'Podstawka: ' + baseDescription(item),
+    ...(item.charactersPerBase === null ? [] : ['Liczba postaci na podstawce: ' + item.charactersPerBase]),
     'Pomiar wysokości: ' + measurementDescription(item.measurementPoint),
     'Liczba identycznych wydruków: ' + item.copies,
     'Cena: ' + money(amounts[index])
@@ -166,6 +169,7 @@ AXI3D`;
     <p style="margin:4px 0"><strong>Nazwa/opis:</strong> ${escapeHtml(item.description)}</p>
     <p style="margin:4px 0"><strong>Wysokość figurki:</strong> ${item.size} mm</p>
     <p style="margin:4px 0"><strong>Podstawka:</strong> ${escapeHtml(baseDescription(item))}</p>
+    ${item.charactersPerBase === null ? '' : '<p style="margin:4px 0"><strong>Liczba postaci na podstawce:</strong> ' + item.charactersPerBase + '</p>'}
     <p style="margin:4px 0"><strong>Pomiar wysokości:</strong> ${escapeHtml(measurementDescription(item.measurementPoint))}</p>
     <p style="margin:4px 0"><strong>Liczba identycznych wydruków:</strong> ${item.copies}</p>
     <p style="margin:4px 0"><strong>Cena:</strong> ${escapeHtml(money(amounts[index]))}</p>

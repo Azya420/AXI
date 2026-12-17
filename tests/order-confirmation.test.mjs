@@ -55,6 +55,16 @@ test('confirmation contains the approved text and paid order totals', () => {
   assert.match(message.html, /AXI3D/);
 });
 
+test('order summary distinguishes characters on one base from identical prints', () => {
+  const item = JSON.parse(session.metadata.order_item_1);
+  const message = buildOrderEmail({ ...session, metadata: {
+    ...session.metadata, order_item_1: JSON.stringify({ ...item, charactersPerBase: 4 })
+  } });
+  assert.match(message.text, /Liczba postaci na podstawce: 4/);
+  assert.match(message.html, /Liczba postaci na podstawce:<\/strong> 4/);
+  assert.match(message.text, /Liczba identycznych wydruków: 1/);
+});
+
 test('paid live checkout sends one confirmation with the versioned terms attachment', async () => {
   const event = JSON.stringify({ id: 'evt_ConfirmationFixture123', type: 'checkout.session.completed', data: { object: { id: session.id, metadata: session.metadata } } });
   const timestamp = 1788703200;

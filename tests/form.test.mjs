@@ -168,7 +168,7 @@ test('identical print count updates the visible total and checkout payload', asy
   assert.match(s.$('order-count-label').textContent, /3 figurki · 1 projekt/);
   s.fillShipping();
   await s.submit();
-  assert.deepEqual(JSON.parse(s.calls[0].body).items, [{ size: 32, copies: 3, baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head', description: '' }]);
+  assert.deepEqual(JSON.parse(s.calls[0].body).items, [{ size: 32, copies: 3, baseMode: 'standard', baseDiameter: null, baseHeight: null, charactersPerBase: 1, measurementPoint: 'head', description: '' }]);
   s.dom.window.close();
 });
 test('advanced settings are independent for every figurine and reach checkout and Basin', async () => {
@@ -179,6 +179,7 @@ test('advanced settings are independent for every figurine and reach checkout an
   assert.equal(first.querySelector('[data-field="measurement-point"]').value, 'head');
   s.input(first.querySelector('[data-field="base-diameter"]'), '36.5');
   s.input(first.querySelector('[data-field="base-height"]'), '4');
+  s.input(first.querySelector('[data-field="characters-per-base"]'), '3');
   const point = first.querySelector('[data-field="measurement-point"]');
   point.value = 'eyes'; point.dispatchEvent(new s.dom.window.Event('change', { bubbles: true }));
 
@@ -194,14 +195,58 @@ test('advanced settings are independent for every figurine and reach checkout an
   s.fillShipping(); await s.submit();
   const checkout = JSON.parse(s.calls[0].body);
   assert.deepEqual(checkout.items.map(({ description, ...item }) => item), [
-    { size: 32, copies: 1, baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, measurementPoint: 'eyes' },
-    { size: 80, copies: 1, baseMode: 'none', baseDiameter: null, baseHeight: null, measurementPoint: 'highest' }
+    { size: 32, copies: 1, baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes' },
+    { size: 80, copies: 1, baseMode: 'none', baseDiameter: null, baseHeight: null, charactersPerBase: null, measurementPoint: 'highest' }
   ]);
   const payload = s.calls[1].body;
   assert.equal(payload.get('podstawka'), '36.5 mm średnicy × 4 mm wysokości');
+  assert.equal(payload.get('liczba_postaci_na_podstawce'), '3');
+  assert.equal(payload.has('figurka_2_liczba_postaci_na_podstawce'), false);
+  assert.match(payload.get('podsumowanie_figurek'), /Liczba postaci na podstawce: 3/);
   assert.equal(payload.get('pomiar_wysokosci'), 'linii oczu');
   assert.equal(payload.get('figurka_2_podstawka'), 'bez podstawki');
   assert.equal(payload.get('figurka_2_pomiar_wysokosci'), 'najwyższego punktu');
+  s.dom.window.close();
+});
+test('characters per base are independent of project pricing, copies and other bases', async () => {
+  const s = setup();
+  s.size(0, '32');
+  const first = s.cards()[0];
+  const count = s.$('characters-per-base');
+  const minus = first.querySelector('[data-character-step="-1"]');
+  const plus = first.querySelector('[data-character-step="1"]');
+  assert.equal(count.value, '1');
+  assert.ok(minus.disabled);
+  plus.click();
+  assert.equal(count.value, '2');
+  minus.click();
+  assert.equal(count.value, '1');
+  s.input(count, '5');
+  assert.equal(s.$('order-total').textContent, 'Suma: 118 zł');
+  s.$('no-base').click();
+  assert.ok(count.disabled && count.closest('.base-characters').hidden);
+  s.$('no-base').click();
+  assert.equal(count.value, '5');
+  s.$('add-figurine-btn').click();
+  s.size(1, '32');
+  assert.equal(s.cards()[1].querySelector('[data-field="characters-per-base"]').value, '1');
+  assert.equal(s.$('order-total').textContent, 'Suma: 212 zł');
+  s.fillShipping();
+  await s.submit();
+  assert.deepEqual(JSON.parse(s.calls[0].body).items.map(item => item.charactersPerBase), [5, 1]);
+  assert.equal(s.calls[1].body.get('figurka_2_liczba_postaci_na_podstawce'), '1');
+  s.dom.window.close();
+});
+test('invalid character count opens the advanced settings and blocks checkout', () => {
+  const s = setup(true);
+  s.size(0, '32');
+  for (const value of ['', '0', '-1', '1.5']) {
+    s.input(s.$('characters-per-base'), value);
+    s.$('open-shipping-btn').click();
+    assert.ok(s.cards()[0].querySelector('details').open);
+    assert.match(s.$('characters-per-base').validationMessage, /liczbę postaci/);
+    assert.equal(s.calls.length, 0);
+  }
   s.dom.window.close();
 });
 test('hero and form show 5+ and 10+ prices, and removing projects restores prior tiers', () => {
@@ -305,8 +350,8 @@ test('one multipart submission carries independent files, sizes, prices and shar
   assert.equal(s.calls.length, 2);
   const checkout = JSON.parse(s.calls[0].body);
   assert.deepEqual(checkout.items, [
-    { size: 32, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head', description: 'Druid' },
-    { size: 120, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head', description: 'Smok' }
+    { size: 32, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, charactersPerBase: 1, measurementPoint: 'head', description: 'Druid' },
+    { size: 120, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, charactersPerBase: 1, measurementPoint: 'head', description: 'Smok' }
   ]);
   assert.equal(checkout.deliveryMethod, 'address');
   const payload = s.calls[1].body;
@@ -415,7 +460,7 @@ test('preview skips Basin and uploads while retaining the real order flow', asyn
   await s.submit();
   assert.equal(s.calls.length, 1);
   assert.ok(s.calls[0].url.includes('/checkout-session'));
-  assert.deepEqual(JSON.parse(s.calls[0].body).items, [{ size: 32, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head', description: '' }]);
+  assert.deepEqual(JSON.parse(s.calls[0].body).items, [{ size: 32, copies: 1, baseMode: 'standard', baseDiameter: null, baseHeight: null, charactersPerBase: 1, measurementPoint: 'head', description: '' }]);
   assert.deepEqual(s.redirects, ['https://checkout.stripe.com/c/pay/cs_test_preview']);
   s.dom.window.close();
 });

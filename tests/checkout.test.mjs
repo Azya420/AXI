@@ -75,24 +75,25 @@ test('reject empty, oversized, fractional, string, out-of-range orders', () => {
 });
 test('advanced settings are validated and stored in Stripe metadata', () => {
   const customized = validateOrder({ ...order, items: [
-    { size: 32, baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, measurementPoint: 'eyes' },
+    { size: 32, baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes' },
     { size: 80, baseMode: 'none', measurementPoint: 'highest' }
   ] });
   const params = stripeParameters(customized, config.siteOrigin);
   assert.deepEqual(JSON.parse(params.get('metadata[order_item_1]')), {
-    size: 32, copies: 1, description: '', baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, measurementPoint: 'eyes'
+    size: 32, copies: 1, description: '', baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes'
   });
   assert.deepEqual(JSON.parse(params.get('metadata[order_item_2]')), {
-    size: 80, copies: 1, description: '', baseMode: 'none', baseDiameter: null, baseHeight: null, measurementPoint: 'highest'
+    size: 80, copies: 1, description: '', baseMode: 'none', baseDiameter: null, baseHeight: null, charactersPerBase: null, measurementPoint: 'highest'
   });
   assert.deepEqual(validateOrder({ ...order, items: [{ size: 32 }] }).items[0], {
-    size: 32, copies: 1, description: '', baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head'
+    size: 32, copies: 1, description: '', baseMode: 'standard', baseDiameter: null, baseHeight: null, charactersPerBase: 1, measurementPoint: 'head'
   });
   const whole = { size: 32, measurementPoint: 'withBase' };
   const custom = { ...whole, baseMode: 'custom', baseDiameter: 30, baseHeight: 4 };
   assert.deepEqual(validateOrder({ ...order, items: [whole, custom] }).items.map(item => item.measurementPoint), ['withBase', 'withBase']);
   for (const item of [
     { ...whole, baseMode: 'none' },
+    ...[0, -1, 1.5, null, '2'].map(charactersPerBase => ({ ...whole, charactersPerBase })),
     { ...custom, baseHeight: 32 },
     { size: 32, baseMode: 'custom', baseDiameter: 30, measurementPoint: 'head' },
     { size: 32, baseMode: 'custom', baseDiameter: 0, baseHeight: 3, measurementPoint: 'head' },
