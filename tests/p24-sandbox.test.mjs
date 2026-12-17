@@ -186,13 +186,13 @@ test('production checkout charges the full trusted amount through secure Przelew
   assert.match(sent.urlReturn, /^https:\/\/axi-checkout\.onrender\.com\/p24\/return\?sessionId=axip24\./);
 });
 
-test('P24 applies tiers per design, charges copies separately and shipping once', async () => {
+test('P24 keeps 3+ pricing for 5 and 10 designs, charges copies separately and shipping once', async () => {
   const five = [32, 80, 120, 160, 220].map(size => ({ size }));
   for (const [items, subtotal] of [
     [[{ size: 32, copies: 10 }], 20800],
-    [five, 87200],
-    [[{ size: 32, copies: 6 }, ...five.slice(1)], 92200],
-    [[...five, ...five], 170400]
+    [five, 91200],
+    [[{ size: 32, copies: 6 }, ...five.slice(1)], 96200],
+    [[...five, ...five], 182400]
   ]) {
     let sent;
     const response = await handleP24Register(request({ ...order, items }), productionConfig, async (_, options) => {

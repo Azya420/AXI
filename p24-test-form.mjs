@@ -1,5 +1,4 @@
-import { MAX_FIGURINES, getProjectTier, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption, formatPrice } from './pricing.mjs?v=20261217-tiers';
-import { initQuantityOffer } from './quantity-offer.mjs?v=20261217-tiers';
+import { MAX_FIGURINES, PRICE_BRACKETS, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption, formatPrice } from './pricing.mjs?v=20261125-prices';
 
 export function initOrderForm(win) {
   const doc = win.document;
@@ -19,7 +18,13 @@ export function initOrderForm(win) {
   const preview = win.AXI_PREVIEW_MODE === true;
   const livePaymentTest = win.AXI_P24_LIVE_TEST_MODE === true;
   const submitSandboxOrder = win.AXI_P24_TEST_MODE === true && win.AXI_P24_TEST_SUBMIT === true;
-  const updateProgress = initQuantityOffer(doc);
+  const pairMinimumPrice = Math.min(...PRICE_BRACKETS.map(price => price.pairAmount));
+  const bulkMinimumPrice = Math.min(...PRICE_BRACKETS.map(price => price.bulkAmount));
+  byId('promo-spotlight').hidden = false;
+  byId('promo-discount').textContent = '2+';
+  byId('promo-pair-price').textContent = formatPrice(pairMinimumPrice);
+  byId('promo-bulk-price').textContent = formatPrice(bulkMinimumPrice);
+  byId('journey-min-price').textContent = formatPrice(bulkMinimumPrice);
   byId('shipping-order-summary').setAttribute('role', 'status');
   const cards = () => Array.from(list.children);
   const field = (card, name) => card.querySelector('[data-field="' + name + '"]');
@@ -182,6 +187,7 @@ export function initOrderForm(win) {
     let total = 0;
     let valid = true;
     const all = cards();
+    const bulkPricing = all.length >= BULK_MIN_FIGURINES;
     const quantityPricing = all.length >= 2;
     all.forEach((card, index) => {
       card.querySelector('legend').textContent = 'Figurka ' + (index + 1);
@@ -231,7 +237,7 @@ export function initOrderForm(win) {
       }
     });
     const totalCopies = all.reduce((sum, card) => sum + (Number.isInteger(Number(field(card, 'copies').value)) ? Number(field(card, 'copies').value) : 0), 0);
-    const label = countLabel(totalCopies) + (totalCopies !== all.length ? ' · ' + all.length + (all.length === 1 ? ' projekt' : all.length <= 4 ? ' projekty' : ' projektów') : '');
+    const label = countLabel(totalCopies) + (totalCopies !== all.length ? ' · ' + all.length + (all.length === 1 ? ' projekt' : ' projekty') : '');
     const shippingAmount = getDeliveryOption(deliveryMethod()).amount;
     if (promotionReview?.key !== pricingKey()) promotionReview = null;
     const applied = valid && promotionReview;
@@ -250,7 +256,22 @@ export function initOrderForm(win) {
     if (livePaymentTest) submitBtn.textContent = 'Zapłać testowo 1,50 zł';
     addBtn.disabled = all.length >= MAX_FIGURINES;
     addBtn.textContent = all.length >= MAX_FIGURINES ? 'Maksymalnie ' + MAX_FIGURINES + ' projektów w zamówieniu' : '+ Dodaj kolejny projekt';
-    updateProgress(all.map(card => Number(field(card, 'size').value)));
+    const progress = Math.min(all.length, BULK_MIN_FIGURINES);
+    byId('discount-progress-fill').style.width = ((progress - 1) / (BULK_MIN_FIGURINES - 1) * 100) + '%';
+    byId('discount-progress').dataset.level = String(progress);
+    const selectedSizes = all.map(card => Number(field(card, 'size').value));
+    const progressPrice = (figurineCount, fallbackAmount) => {
+      const amounts = selectedSizes.map(size => getPrice(size, figurineCount)?.amount).filter(Number.isInteger);
+      if (!amounts.length) return 'od ' + formatPrice(fallbackAmount) + '/szt.';
+      const varies = amounts.length !== all.length || new Set(amounts).size > 1;
+      return (varies ? 'od ' : '') + formatPrice(Math.min(...amounts)) + '/szt.';
+    };
+    byId('discount-step-price-1').textContent = progressPrice(1, 11800);
+    byId('discount-step-price-2').textContent = progressPrice(2, 10600);
+    byId('discount-step-price-3').textContent = progressPrice(3, 7800);
+    byId('discount-step-1').classList.toggle('active', progress >= 1);
+    byId('discount-step-2').classList.toggle('active', progress >= 2);
+    byId('discount-step-3').classList.toggle('active', progress >= 3);
   }
   addBtn.addEventListener('click', () => {
     if (busy || completed || cards().length >= MAX_FIGURINES) return;
@@ -614,7 +635,6 @@ export function initOrderForm(win) {
     payload.set('rabat_automatyczny', formatPrice(regularSubtotal - saleSubtotal));
     payload.set('rabat_ilosciowy', formatPrice(saleSubtotal - subtotal));
     payload.set('cennik_3_plus', items.length >= BULK_MIN_FIGURINES ? 'Tak' : 'Nie');
-    payload.set('prog_cenowy_projektow', String(getProjectTier(items.length)));
     payload.set('cena_przed_kodem', formatPrice(subtotal + shippingAmount));
     payload.set('rabat', formatPrice(regularSubtotal - subtotal));
     payload.set('wersja_regulaminu', TERMS_VERSION);

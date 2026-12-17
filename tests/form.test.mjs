@@ -98,29 +98,29 @@ test('add/remove preserves existing inputs, renumbers cards and sums different s
   assert.equal(s.$('promo-bulk-price').textContent, '78 zł');
   assert.match(s.$('promo-spotlight').textContent, /Im więcej figurek, tym taniej/);
   assert.doesNotMatch(s.$('promo-spotlight').textContent, /−30%|Najniższa cena/);
-  assert.equal(s.$('journey-min-price').textContent, '66 zł');
-  assert.match(s.$('journey-min-price').closest('.journey-price-sticker').textContent, /10\+ projektów/);
+  assert.equal(s.$('journey-min-price').textContent, '78 zł');
+  assert.match(s.$('journey-min-price').closest('.journey-price-sticker').textContent, /w zestawie/);
   assert.equal(s.$('promo-spotlight').hidden, false);
   assert.equal(s.$('bulk-spotlight'), null);
-  assert.equal(s.$('discount-step-price-1').textContent, 'od 118 zł');
-  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł');
-  assert.equal(s.$('discount-step-price-3').textContent, 'od 78 zł');
+  assert.equal(s.$('discount-step-price-1').textContent, 'od 118 zł/szt.');
+  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł/szt.');
+  assert.equal(s.$('discount-step-price-3').textContent, 'od 78 zł/szt.');
   assert.equal(s.$('discount-progress-fill').style.width, '0%');
   s.size(0, '32'); s.input(s.$('desc'), 'Pierwsza postać'); s.attach(0, 'first.png');
-  assert.equal(s.$('discount-step-price-1').textContent, '118 zł');
-  assert.equal(s.$('discount-step-price-2').textContent, '106 zł');
-  assert.equal(s.$('discount-step-price-3').textContent, '78 zł');
+  assert.equal(s.$('discount-step-price-1').textContent, '118 zł/szt.');
+  assert.equal(s.$('discount-step-price-2').textContent, '106 zł/szt.');
+  assert.equal(s.$('discount-step-price-3').textContent, '78 zł/szt.');
   s.$('add-figurine-btn').click();
-  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł');
+  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł/szt.');
   s.size(1, '42');
-  assert.equal(s.$('discount-step-price-2').textContent, '106 zł');
+  assert.equal(s.$('discount-step-price-2').textContent, '106 zł/szt.');
   s.size(1, '80');
   assert.deepEqual(s.cards().map(card => card.querySelector('[data-field="price"]').textContent), ['106 zł', '139 zł']);
   assert.equal(s.$('order-total').textContent, 'Suma: 245 zł');
-  assert.equal(s.$('discount-step-price-1').textContent, 'od 118 zł');
-  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł');
-  assert.equal(s.$('discount-step-price-3').textContent, 'od 78 zł');
-  assert.equal(s.$('discount-progress-fill').style.width, '25%');
+  assert.equal(s.$('discount-step-price-1').textContent, 'od 118 zł/szt.');
+  assert.equal(s.$('discount-step-price-2').textContent, 'od 106 zł/szt.');
+  assert.equal(s.$('discount-step-price-3').textContent, 'od 78 zł/szt.');
+  assert.equal(s.$('discount-progress-fill').style.width, '50%');
   s.$('add-figurine-btn').click(); s.size(2, '120');
   assert.equal(s.$('desc').value, 'Pierwsza postać');
   assert.equal(s.$('photos').files[0].name, 'first.png');
@@ -132,7 +132,7 @@ test('add/remove preserves existing inputs, renumbers cards and sums different s
   assert.ok(s.cards().every(card => !card.querySelector('[data-field="lowest-price-note"]')));
   assert.ok(s.cards().every(card => !card.querySelector('[data-field="sale-badge"]')));
   assert.equal(s.$('order-total').textContent, 'Suma: 384 zł');
-  assert.equal(s.$('discount-progress-fill').style.width, '50%');
+  assert.equal(s.$('discount-progress-fill').style.width, '100%');
   assert.equal(s.$('price-hidden').value, '400,49 zł');
   assert.equal(s.cards()[1].querySelector('textarea').value, '');
   const ids = [...s.doc.querySelectorAll('[id]')].map(el => el.id);
@@ -249,27 +249,24 @@ test('invalid character count opens the advanced settings and blocks checkout', 
   }
   s.dom.window.close();
 });
-test('hero and form show 5+ and 10+ prices, and removing projects restores prior tiers', () => {
+test('projects 5 and 10 keep the same 3+ price in the calculator and order form', () => {
   const s = setup(true);
-  s.input(s.$('hero-price-size'), '120');
-  assert.equal(s.$('hero-promo-price-5').textContent, '172 zł');
-  assert.equal(s.$('hero-promo-price-10').textContent, '168 zł');
-  assert.equal(s.$('promo-five-price').textContent, '70 zł');
-  assert.equal(s.$('promo-ten-price').textContent, '66 zł');
+  s.input(s.$('hero-price-size'), '32');
+  assert.equal(s.$('hero-promo-price-3').textContent, '78 zł/szt.');
+  for (const tier of [5, 10]) {
+    assert.equal(s.$('hero-promo-price-' + tier), null);
+    assert.equal(s.$('discount-step-' + tier), null);
+  }
   for (let i = 0; i < 10; i++) {
     if (i) s.$('add-figurine-btn').click();
     s.size(i, '32');
+    if (i >= 2) {
+      assert.equal(s.$('order-total').textContent, 'Suma: ' + 78 * (i + 1) + ' zł');
+      assert.equal(s.$('discount-progress-fill').style.width, '100%');
+    }
   }
-  assert.equal(s.$('order-total').textContent, 'Suma: 660 zł');
-  assert.equal(s.$('discount-progress-fill').style.width, '100%');
-  assert.ok(s.$('discount-step-10').classList.contains('active'));
-  s.cards()[9].querySelector('.remove-figurine').click();
-  assert.equal(s.$('order-total').textContent, 'Suma: 630 zł');
-  assert.equal(s.$('discount-step-10').classList.contains('active'), false);
-  while (s.cards().length > 5) s.cards()[0].querySelector('.remove-figurine').click();
-  assert.equal(s.$('order-total').textContent, 'Suma: 350 zł');
-  s.cards()[0].querySelector('.remove-figurine').click();
-  assert.equal(s.$('order-total').textContent, 'Suma: 312 zł');
+  while (s.cards().length > 2) s.cards()[0].querySelector('.remove-figurine').click();
+  assert.equal(s.$('order-total').textContent, 'Suma: 212 zł');
   s.dom.window.close();
 });
 test('whole figurine height includes the base only on the chosen figurine', async () => {
@@ -615,34 +612,32 @@ test('form shows figurines only while address shipping is added in Przelewy24, B
     if (i) s.$('add-figurine-btn').click();
     s.size(i, size);
   }
-  assert.deepEqual(s.cards().map(card => card.querySelector('[data-field="price"]').textContent), ['70 zł', '118 zł', '172 zł', '226 zł', '286 zł']);
-  assert.equal(s.$('order-total').textContent, 'Suma: 872 zł');
-  assert.equal(s.$('discount-progress-fill').style.width, '75%');
+  assert.deepEqual(s.cards().map(card => card.querySelector('[data-field="price"]').textContent), ['78 zł', '126 zł', '180 zł', '234 zł', '294 zł']);
+  assert.equal(s.$('order-total').textContent, 'Suma: 912 zł');
   s.fillShipping();
-  assert.match(s.$('shipping-order-summary').textContent, /Suma figurek: 872 zł/);
-  assert.doesNotMatch(s.$('shipping-order-summary').textContent, /19,49 zł|891,49 zł/);
+  assert.match(s.$('shipping-order-summary').textContent, /Suma figurek: 912 zł/);
+  assert.doesNotMatch(s.$('shipping-order-summary').textContent, /19,49 zł|931,49 zł/);
   await s.submit();
   assert.equal(s.calls.length, 2);
   assert.equal(JSON.parse(s.calls[0].body).pricingVersion, PRICING_VERSION);
   const payload = s.calls[1].body;
-  assert.equal(payload.get('cena'), '891,49 zł');
+  assert.equal(payload.get('cena'), '931,49 zł');
   assert.equal(payload.get('cena_przed_rabatem'), '1103,49 zł');
   assert.equal(payload.get('koszt_wysylki'), '19,49 zł');
   assert.equal(payload.get('rabat_automatyczny'), '0 zł');
-  assert.equal(payload.get('rabat_ilosciowy'), '212 zł');
-  assert.equal(payload.get('prog_cenowy_projektow'), '5');
+  assert.equal(payload.get('rabat_ilosciowy'), '172 zł');
   assert.equal(payload.get('cennik_3_plus'), 'Tak');
   assert.equal(payload.get('rabat_automatyczny_procent'), '0');
-  assert.equal(payload.get('rabat'), '212 zł');
-  assert.equal(events.find(event => event[1] === 'begin_checkout')[2].value, 891.49);
+  assert.equal(payload.get('rabat'), '172 zł');
+  assert.equal(events.find(event => event[1] === 'begin_checkout')[2].value, 931.49);
   assert.equal(events.find(event => event[1] === 'begin_checkout')[2].shipping, 19.49);
-  assert.equal(events.find(event => event[1] === 'generate_lead')[2].value, 891.49);
-  assert.equal(metaEvents.find(event => event[0] === 'InitiateCheckout')[1].value, 891.49);
+  assert.equal(events.find(event => event[1] === 'generate_lead')[2].value, 931.49);
+  assert.equal(metaEvents.find(event => event[0] === 'InitiateCheckout')[1].value, 931.49);
   assert.equal(metaEvents.find(event => event[0] === 'InitiateCheckout')[1].currency, 'PLN');
   assert.deepEqual(metaEvents.find(event => event[0] === 'InitiateCheckout')[1].content_ids,
     ['personalizowana-figurka-60mm', 'personalizowana-figurka-61mm', 'personalizowana-figurka-101mm', 'personalizowana-figurka-151mm', 'personalizowana-figurka-201mm']);
   assert.match(metaEvents.find(event => event[0] === 'InitiateCheckout')[2].eventID, /-checkout$/);
-  assert.equal(metaEvents.find(event => event[0] === 'Lead')[1].value, 891.49);
+  assert.equal(metaEvents.find(event => event[0] === 'Lead')[1].value, 931.49);
   assert.match(metaEvents.find(event => event[0] === 'Lead')[2].eventID, /-lead$/);
   assert.equal(s.redirects.length, 1);
   s.dom.window.close();

@@ -836,21 +836,16 @@
   .discount-progress{
     padding:8px 4px 4px;
   }
-  .tier-caption{ display:block; margin-bottom:12px; text-align:center; font:500 .72rem/1.35 'Sora',sans-serif; color:var(--ink-dim); }
-  .discount-progress-track{ position:relative; height:5px; margin:0 10% 10px; background:rgba(167,139,250,.18); border-radius:99px; }
+  .discount-progress-track{ position:relative; height:5px; margin:0 12px 8px; background:rgba(167,139,250,.18); border-radius:99px; }
   .discount-progress-fill{ position:absolute; inset:0 auto 0 0; width:0; border-radius:inherit; background:linear-gradient(90deg,var(--violet-bright),var(--bronze)); box-shadow:0 0 14px rgba(201,162,75,.4); transition:width .35s ease; }
   .discount-progress-dots{ position:absolute; inset:50% 0 auto; display:flex; justify-content:space-between; transform:translateY(-50%); }
   .discount-progress-dot{ width:13px; height:13px; border-radius:50%; background:var(--bg-card); border:2px solid var(--ink-faint); transition:.25s ease; }
   .discount-progress-dot.active{ background:var(--bronze); border-color:#ead29b; box-shadow:0 0 0 4px rgba(201,162,75,.12); }
-  .discount-progress-steps{
-    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); text-align:center;
-    font:600 .82rem/1.4 'Sora',sans-serif; color:var(--ink-dim);
-  }
+  .discount-progress-steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; font-family:'JetBrains Mono',monospace; font-size:.65rem; line-height:1.35; color:var(--ink-faint); }
+  .discount-progress-steps span:nth-child(2){ text-align:center; }
+  .discount-progress-steps span:last-child{ text-align:right; }
   .discount-progress-steps span.active{ color:var(--bronze); }
-  .discount-progress-steps b{ display:block; margin-top:2px; font:500 .72rem/1.4 'Sora',sans-serif; color:inherit; }
-  @media(max-width:420px){
-    .discount-progress-steps b{ font-size:.65rem; }
-  }
+  .discount-progress-steps b{ font:inherit; color:inherit; }
   .order-summary{ border-top:1px solid var(--line); padding-top:18px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; color:var(--ink-dim); }
   .order-summary strong{ color:var(--violet-bright); margin-left:auto; text-align:right; line-height:1.55; }
   .order-error{ color:#ffb4b4; font-size:0.88rem; }
@@ -1893,10 +1888,10 @@
 
         <div class="journey-card journey-final">
           <div class="journey-label"><b>03</b><span>Gotowa figurka</span></div>
-          <a href="#zamow" class="journey-price-sticker" aria-label="Figurki od 66 zł za sztukę przy zamówieniu co najmniej 10 projektów — przejdź do formularza zamówienia">
+          <a href="#zamow" class="journey-price-sticker" aria-label="Figurki od 78 zł za sztukę przy zamówieniu co najmniej 3 projektów — przejdź do formularza zamówienia">
             <span>od</span>
-            <strong><b id="journey-min-price">66 zł</b><small>/szt.</small></strong>
-            <em>10+ projektów</em>
+            <strong><b id="journey-min-price">78 zł</b><small>/szt.</small></strong>
+            <em>w zestawie</em>
           </a>
           <div class="journey-media">
             <img src="GOTOWA.png" alt="Gotowa wydrukowana figurka wojownika">
@@ -2542,8 +2537,6 @@
             <p class="quantity-offer-levels">
               <span>2 projekty od <b id="promo-pair-price"></b>/szt.</span>
               <span>3+ projekty od <b id="promo-bulk-price"></b>/szt.</span>
-              <span>5+ projektów od <b id="promo-five-price"></b>/szt.</span>
-              <span>10+ projektów od <b id="promo-ten-price"></b>/szt.</span>
             </p>
           </div>
         </aside>
@@ -2654,23 +2647,18 @@
         </div>
         <button type="button" class="btn add-figurine" id="add-figurine-btn">+ Dodaj kolejny projekt</button>
         <div class="discount-progress" id="discount-progress" data-level="1" aria-live="polite">
-          <span class="tier-caption">Liczba projektów · cena za sztukę</span>
           <div class="discount-progress-track" aria-hidden="true">
             <span class="discount-progress-fill" id="discount-progress-fill"></span>
             <div class="discount-progress-dots">
               <span class="discount-progress-dot active" id="discount-step-1"></span>
               <span class="discount-progress-dot" id="discount-step-2"></span>
               <span class="discount-progress-dot" id="discount-step-3"></span>
-              <span class="discount-progress-dot" id="discount-step-5"></span>
-              <span class="discount-progress-dot" id="discount-step-10"></span>
             </div>
           </div>
           <div class="discount-progress-steps">
-            <span class="active">1<b id="discount-step-price-1">od 118 zł</b></span>
-            <span>2<b id="discount-step-price-2">od 106 zł</b></span>
-            <span>3+<b id="discount-step-price-3">od 78 zł</b></span>
-            <span>5+<b id="discount-step-price-5">od 70 zł</b></span>
-            <span>10+<b id="discount-step-price-10">od 66 zł</b></span>
+            <span class="active">1 projekt<br><b id="discount-step-price-1">od 118 zł/szt.</b></span>
+            <span>2 projekty<br><b id="discount-step-price-2">od 106 zł/szt.</b></span>
+            <span>3+ projekty<br><b id="discount-step-price-3">od 78 zł/szt.</b></span>
           </div>
         </div>
         <div class="order-summary" aria-live="polite" aria-atomic="true">
@@ -2757,7 +2745,7 @@
   </div>
 
   <script src="p24-live-test-config.js"></script>
-<script type="module" src="p24-test-form.mjs?v=20261217-tiers"></script>
+<script type="module" src="p24-test-form.mjs?v=20261126-p24-live-v1"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

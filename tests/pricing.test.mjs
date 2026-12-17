@@ -13,20 +13,17 @@ const request = body => new Request('https://api.example/checkout-session', {
   method: 'POST', headers: { Origin: config.siteOrigin, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
 });
 
-test('all 231 integer sizes use the correct price on both sides of each project threshold', () => {
-  for (const [min, max, single, pair, three, five, ten] of [
-    [20, 60, 11800, 10600, 7800, 7000, 6600],
-    [61, 100, 15100, 13900, 12600, 11800, 11400],
-    [101, 150, 21000, 19800, 18000, 17200, 16800],
-    [151, 200, 26900, 25700, 23400, 22600, 22200],
-    [201, 250, 33600, 32400, 29400, 28600, 28200]
+test('all 231 integer sizes use the base, 2-project and 3+ prices', () => {
+  for (const [min, max, regularAmount, amount, pairAmount, bulkAmount] of [
+    [20, 60, 11800, 11800, 10600, 7800], [61, 100, 15100, 15100, 13900, 12600], [101, 150, 21000, 21000, 19800, 18000],
+    [151, 200, 26900, 26900, 25700, 23400], [201, 250, 33600, 33600, 32400, 29400]
   ]) {
     for (let size = min; size <= max; size++) {
-      assert.equal(getPrice(size).regularAmount, single);
-      for (let count = 1; count <= 20; count++) {
-        const amount = count >= 10 ? ten : count >= 5 ? five : count >= 3 ? three : count === 2 ? pair : single;
-        assert.equal(getPrice(size, count).amount, amount, count + ' designs at ' + size + ' mm');
-      }
+      assert.equal(getPrice(size).amount, amount, 'payable amount at ' + size + ' mm');
+      assert.equal(getPrice(size).regularAmount, regularAmount);
+      assert.equal(getPrice(size, 2).amount, pairAmount, '2-project amount at ' + size + ' mm');
+      assert.equal(getPrice(size, 3).amount, bulkAmount, '3+ amount at ' + size + ' mm');
+      assert.equal(getPrice(size, 20).amount, bulkAmount);
     }
   }
   for (const size of [19, 251, 60.5, NaN, Infinity, '61', null]) assert.equal(getPrice(size), null);
@@ -57,13 +54,13 @@ test('every additional identical print uses the requested size-bracket price', (
   for (const copies of [0, 1.5, '2', Number.MAX_SAFE_INTEGER + 1]) assert.equal(getItemSubtotal(32, copies), null);
 });
 
-test('all five 5+ line items plus shipping total 888,49 zł in Stripe', async () => {
+test('all five 3+ line items plus shipping total 928,49 zł in Stripe', async () => {
   let calls = 0;
   const response = await handleCheckout(request(order), config, async (url, options) => {
     calls++;
     assert.equal(url, 'https://api.stripe.com/v1/checkout/sessions');
     assert.equal(options.method, 'POST');
-    for (const [i, amount] of ['7000', '11800', '17200', '22600', '28600'].entries()) {
+    for (const [i, amount] of ['7800', '12600', '18000', '23400', '29400'].entries()) {
       assert.equal(options.body.get('line_items[' + i + '][price_data][unit_amount]'), amount);
       assert.equal(options.body.get('line_items[' + i + '][quantity]'), '1');
     }
@@ -74,18 +71,18 @@ test('all five 5+ line items plus shipping total 888,49 zł in Stripe', async ()
     assert.equal(options.body.get('metadata[bulk_pricing_applied]'), 'true');
     assert.ok(![...options.body.keys()].some(key => key.startsWith('discounts[')));
     return Response.json({ url: 'https://checkout.stripe.com/c/pay/cs_live_Fixture123', currency: 'pln',
-      amount_subtotal: 87200, amount_total: 88849, total_details: { amount_discount: 0, amount_shipping: SHIPPING_AMOUNT } });
+      amount_subtotal: 91200, amount_total: 92849, total_details: { amount_discount: 0, amount_shipping: SHIPPING_AMOUNT } });
   });
   assert.equal(response.status, 200);
   assert.equal(calls, 1);
   const data = await response.json();
-  assert.equal(data.total, 88849);
+  assert.equal(data.total, 92849);
   assert.equal(data.shippingAmount, SHIPPING_AMOUNT);
   assert.equal(data.deliveryMethod, 'locker');
   assert.equal(data.regularSubtotal, 108400);
   assert.equal(data.saleSubtotal, 108400);
   assert.equal(data.automaticDiscount, 0);
-  assert.equal(data.bulkDiscount, 21200);
+  assert.equal(data.bulkDiscount, 17200);
   assert.equal(data.bulkPricing, true);
   assert.equal(data.discount, 0);
 });

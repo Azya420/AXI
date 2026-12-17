@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { MAX_FIGURINES, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getProjectTier, getPrice, getItemSubtotal, getDeliveryOption } from '../pricing.mjs';
+import { MAX_FIGURINES, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption } from '../pricing.mjs';
 
 const MAX_BODY_BYTES = 8192;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -123,7 +123,7 @@ export function stripeParameters(order, siteOrigin, preview = false, promotionId
     params.set(prefix + '[quantity]', '1');
     params.set(prefix + '[price_data][currency]', 'pln');
     params.set(prefix + '[price_data][unit_amount]', String(getPrice(item.size, order.items.length).amount));
-    const quantityLabel = order.items.length >= BULK_MIN_FIGURINES ? ' — cena ' + getProjectTier(order.items.length) + '+' : order.items.length === 2 ? ' — cena za 2 projekty' : '';
+    const quantityLabel = order.items.length >= BULK_MIN_FIGURINES ? ' — cena 3+' : order.items.length === 2 ? ' — cena za 2 projekty' : '';
     params.set(prefix + '[price_data][product_data][name]', 'Figurka ' + (index + 1) + ' — ' + item.size + ' mm' + quantityLabel);
     if (item.copies > 1) {
       prefix = 'line_items[' + lineIndex++ + ']';
