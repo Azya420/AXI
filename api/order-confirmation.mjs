@@ -57,7 +57,7 @@ function readItems(metadata) {
     if (!item || !Number.isInteger(item.size) || !Number.isSafeInteger(item.copies) || item.copies < 1) throw new Error('Invalid item metadata');
     const baseMode = item.baseMode === undefined ? 'standard' : item.baseMode;
     const measurementPoint = item.measurementPoint === undefined ? 'head' : item.measurementPoint;
-    if (!['standard', 'custom', 'none'].includes(baseMode) || !['eyes', 'head', 'highest'].includes(measurementPoint)) throw new Error('Invalid customization metadata');
+    if (!['standard', 'custom', 'none'].includes(baseMode) || !['eyes', 'head', 'highest', 'withBase'].includes(measurementPoint)) throw new Error('Invalid customization metadata');
     const baseDiameter = baseMode === 'custom' ? Number(item.baseDiameter) : null;
     const baseHeight = baseMode === 'custom' ? Number(item.baseHeight) : null;
     if (baseMode === 'custom' && (!Number.isFinite(baseDiameter) || baseDiameter < 1 || baseDiameter > 500 || !Number.isFinite(baseHeight) || baseHeight < 1 || baseHeight > 100)) throw new Error('Invalid base metadata');
@@ -76,7 +76,10 @@ function baseDescription(item) {
 }
 
 function measurementDescription(value) {
-  return { eyes: 'Do linii oczu', head: 'Do czubka głowy', highest: 'Do najwyższego punktu' }[value];
+  return {
+    eyes: 'Do linii oczu', head: 'Do czubka głowy', highest: 'Do najwyższego punktu',
+    withBase: 'Od spodu podstawki do najwyższego punktu figurki'
+  }[value];
 }
 
 function projectAmounts(session, items, figurinesTotal) {

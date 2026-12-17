@@ -204,6 +204,32 @@ test('advanced settings are independent for every figurine and reach checkout an
   assert.equal(payload.get('figurka_2_pomiar_wysokosci'), 'najwyższego punktu');
   s.dom.window.close();
 });
+test('whole figurine height includes the base only on the chosen figurine', async () => {
+  const s = setup();
+  s.size(0, '32');
+  const point = s.$('measurement-point');
+  const note = s.cards()[0].querySelector('[data-field="measurement-note"]');
+  assert.equal(note.hidden, true);
+  s.input(point, 'withBase');
+  assert.equal(note.hidden, false);
+  s.$('no-base').click();
+  assert.equal(point.value, 'highest');
+  assert.equal(point.querySelector('[value="withBase"]').disabled, true);
+  assert.equal(note.hidden, true);
+  s.$('no-base').click();
+  assert.equal(point.querySelector('[value="withBase"]').disabled, false);
+  s.input(point, 'withBase');
+  s.$('add-figurine-btn').click();
+  s.size(1, '80');
+  s.fillShipping();
+  await s.submit();
+  assert.deepEqual(JSON.parse(s.calls[0].body).items.map(item => item.measurementPoint), ['withBase', 'head']);
+  const payload = s.calls[1].body;
+  assert.equal(payload.get('pomiar_wysokosci'), 'od spodu podstawki do najwyższego punktu figurki');
+  assert.match(payload.get('podsumowanie_figurek'), /Pomiar wysokości: od spodu podstawki/);
+  assert.equal(payload.get('figurka_2_pomiar_wysokosci'), 'czubka głowy');
+  s.dom.window.close();
+});
 test('an incomplete custom base keeps checkout closed and opens its advanced settings', async () => {
   const s = setup();
   s.size(0, '32');

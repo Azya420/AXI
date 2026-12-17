@@ -88,7 +88,12 @@ test('advanced settings are validated and stored in Stripe metadata', () => {
   assert.deepEqual(validateOrder({ ...order, items: [{ size: 32 }] }).items[0], {
     size: 32, copies: 1, description: '', baseMode: 'standard', baseDiameter: null, baseHeight: null, measurementPoint: 'head'
   });
+  const whole = { size: 32, measurementPoint: 'withBase' };
+  const custom = { ...whole, baseMode: 'custom', baseDiameter: 30, baseHeight: 4 };
+  assert.deepEqual(validateOrder({ ...order, items: [whole, custom] }).items.map(item => item.measurementPoint), ['withBase', 'withBase']);
   for (const item of [
+    { ...whole, baseMode: 'none' },
+    { ...custom, baseHeight: 32 },
     { size: 32, baseMode: 'custom', baseDiameter: 30, measurementPoint: 'head' },
     { size: 32, baseMode: 'custom', baseDiameter: 0, baseHeight: 3, measurementPoint: 'head' },
     { size: 32, baseMode: 'custom', baseDiameter: 30, baseHeight: 101, measurementPoint: 'head' },

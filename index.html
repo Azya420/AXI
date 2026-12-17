@@ -3049,14 +3049,16 @@
                       <label for="measurement-point" style="margin-bottom:0;">Wysokość postaci mierzona do</label>
                       <span class="info-tip" tabindex="0" role="button" aria-label="Informacja o sposobie pomiaru wysokości postaci">
                         i
-                        <span class="info-tip-text">Wysokość postaci mierzymy od butów lub stóp. Możesz wybrać, do którego punktu ma być mierzona: linii oczu, czubka głowy albo najwyższego punktu figurki.</span>
+                        <span class="info-tip-text">Od stóp mierzymy do linii oczu, czubka głowy lub najwyższego punktu. Jeśli wybierzesz całą figurkę, pomiar zaczniemy od spodu podstawki.</span>
                       </span>
                     </div>
                     <select id="measurement-point" data-field="measurement-point">
                       <option value="eyes">Linii oczu</option>
                       <option value="head" selected>Czubka głowy</option>
                       <option value="highest">Najwyższego punktu</option>
+                      <option value="withBase">Cała figurka z podstawką</option>
                     </select>
+                    <p class="copy-price-note" data-field="measurement-note" hidden>Od spodu podstawki do najwyższego punktu figurki.</p>
                   </div>
                 </section>
               </div>
@@ -3166,7 +3168,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261212-hero-price-v4"></script>
+<script type="module" src="order-form.mjs?v=20261217-height-with-base"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

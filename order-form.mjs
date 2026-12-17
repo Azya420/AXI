@@ -151,7 +151,10 @@ export function initOrderForm(win) {
   }
   const currentPromotion = () => byId('promotion-code').value.trim().toUpperCase();
   const deliveryMethod = () => isLocker() ? 'locker' : 'address';
-  const measurementLabels = { eyes: 'linii oczu', head: 'czubka głowy', highest: 'najwyższego punktu' };
+  const measurementLabels = {
+    eyes: 'linii oczu', head: 'czubka głowy', highest: 'najwyższego punktu',
+    withBase: 'od spodu podstawki do najwyższego punktu figurki'
+  };
   function readCustomization(card) {
     const noBase = field(card, 'no-base').checked;
     const diameterText = field(card, 'base-diameter').value.trim();
@@ -239,12 +242,16 @@ export function initOrderForm(win) {
       field(card, 'no-base').name = prefix + 'bez_podstawki';
       field(card, 'base-diameter').name = prefix + 'srednica_podstawki_mm';
       field(card, 'base-height').name = prefix + 'wysokosc_podstawki_mm';
-      field(card, 'measurement-point').name = prefix + 'punkt_pomiaru_wysokosci';
+      const measurement = field(card, 'measurement-point');
+      measurement.name = prefix + 'punkt_pomiaru_wysokosci';
       const input = field(card, 'size');
       const copiesInput = field(card, 'copies');
       const noBaseInput = field(card, 'no-base');
       field(card, 'base-diameter').disabled = noBaseInput.checked;
       field(card, 'base-height').disabled = noBaseInput.checked;
+      if (noBaseInput.checked && measurement.value === 'withBase') measurement.value = 'highest';
+      measurement.querySelector('option[value="withBase"]').disabled = noBaseInput.checked;
+      field(card, 'measurement-note').hidden = measurement.value !== 'withBase';
       input.setCustomValidity('');
       copiesInput.setCustomValidity('');
       const price = getPrice(Number(input.value), all.length);
@@ -421,6 +428,8 @@ export function initOrderForm(win) {
         }
         if (!Number.isFinite(customization.baseHeight) || customization.baseHeight < 1 || customization.baseHeight > 100) {
           heightInput.setCustomValidity('Figurka ' + (index + 1) + ': podaj wysokość podstawki od 1 do 100 mm.');
+        } else if (customization.measurementPoint === 'withBase' && customization.baseHeight >= Number(input.value)) {
+          heightInput.setCustomValidity('Podstawka musi być niższa niż cała figurka.');
         }
         for (const advancedInput of [diameterInput, heightInput]) {
           if (!advancedInput.checkValidity()) {
@@ -679,8 +688,10 @@ export function initOrderForm(win) {
       const copiesLabel = copies === 1 ? '1 identyczny wydruk' : copies >= 2 && copies <= 4 ? copies + ' identyczne wydruki' : copies + ' identycznych wydruków';
       const prefix = index === 0 ? '' : 'figurka_' + (index + 1) + '_';
       payload.set(prefix + 'podstawka', baseLabel(customization));
-      payload.set(prefix + 'pomiar_wysokosci', measurementLabels[customization.measurementPoint]);
-      return 'Figurka ' + (index + 1) + ': ' + size + ' mm, ' + copiesLabel + ', razem ' + formatPrice(getItemSubtotal(size, copies, items.length)) + '\nPodstawka: ' + baseLabel(customization) + '\nPomiar wysokości: do ' + measurementLabels[customization.measurementPoint] + '\nOpis: ' + field(card, 'description').value + '\nZdjęcia: ' + (Array.from(field(card, 'photos').files).map(file => file.name).join(', ') || 'brak');
+      const measurement = measurementLabels[customization.measurementPoint];
+      payload.set(prefix + 'pomiar_wysokosci', measurement);
+      const measurementSummary = customization.measurementPoint === 'withBase' ? measurement : 'do ' + measurement;
+      return 'Figurka ' + (index + 1) + ': ' + size + ' mm, ' + copiesLabel + ', razem ' + formatPrice(getItemSubtotal(size, copies, items.length)) + '\nPodstawka: ' + baseLabel(customization) + '\nPomiar wysokości: ' + measurementSummary + '\nOpis: ' + field(card, 'description').value + '\nZdjęcia: ' + (Array.from(field(card, 'photos').files).map(file => file.name).join(', ') || 'brak');
     }).join('\n\n'));
     // Ten sam koszyk zachowuje identyfikator przy ponowieniu po błędzie sieci.
     const fingerprint = JSON.stringify(Array.from(payload.entries()).filter(([key]) => !['numer_zamowienia', 'status_platnosci'].includes(key)).map(([key, val]) => [key, typeof val === 'string' ? val : [val.name, val.size, val.lastModified]]));

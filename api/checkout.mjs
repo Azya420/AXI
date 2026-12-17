@@ -7,7 +7,7 @@ const LIVE_SESSION = /^cs_live_[A-Za-z0-9]+$/;
 const TEST_SESSION = /^cs_test_[A-Za-z0-9]+$/;
 export { TERMS_VERSION };
 const BASE_MODES = new Set(['standard', 'custom', 'none']);
-const MEASUREMENT_POINTS = new Set(['eyes', 'head', 'highest']);
+const MEASUREMENT_POINTS = new Set(['eyes', 'head', 'highest', 'withBase']);
 
 function cleanText(value, maxLength) {
   if (value === undefined || value === null) return '';
@@ -34,6 +34,9 @@ export function validateOrder(order) {
       baseHeight = item.baseHeight;
       if (!Number.isFinite(baseDiameter) || baseDiameter < 1 || baseDiameter > 500 ||
           !Number.isFinite(baseHeight) || baseHeight < 1 || baseHeight > 100) throw new Error('Nieprawidłowe wymiary podstawki.');
+    }
+    if (measurementPoint === 'withBase' && (baseMode === 'none' || baseHeight >= item.size)) {
+      throw new Error('Pomiar całej figurki wymaga podstawki niższej niż figurka.');
     }
     return { size: item.size, copies, description: cleanText(item.description, 300), baseMode, baseDiameter, baseHeight, measurementPoint };
   });
