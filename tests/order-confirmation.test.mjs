@@ -47,6 +47,7 @@ test('confirmation contains the approved text and paid order totals', () => {
   assert.match(message.text, /Wysokość figurki: 32 mm/);
   assert.match(message.text, /Podstawka: 35 mm średnicy × 4 mm wysokości/);
   assert.match(message.text, /Pomiar wysokości: Do linii oczu/);
+  assert.doesNotMatch(message.text + message.html, /Liczba postaci na podstawce/);
   assert.match(message.text, /Cena: 98,00 zł/);
   assert.match(message.text, /Koszt dostawy: 16,49 zł/);
   assert.match(message.text, /Łącznie zapłacono: 114,49 zł/);

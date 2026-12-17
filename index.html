@@ -851,8 +851,7 @@
   .base-options input:focus-visible + span{ outline:2px solid var(--bronze); outline-offset:2px; }
   @container (max-width:330px){ .base-options label{ font-size:.71rem; } }
   @container (max-width:268px){ .base-options{ grid-template-columns:1fr; } }
-  .base-fields{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:12px; align-items:end; }
-  .base-characters label{ text-wrap:balance; }
+  .base-fields{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .base-fields > div{ min-width:0; }
   .advanced-settings-section label[for]{
     color:var(--ink-dim); font:500 .79rem/1.45 'Sora',sans-serif;
@@ -864,27 +863,6 @@
     font:400 .74rem 'JetBrains Mono',monospace; color:var(--ink-dim); pointer-events:none;
   }
   .base-fields input{ height:44px; min-width:0; padding:0 38px 0 12px; font-size:1rem; }
-  .character-counter{ display:grid; grid-template-columns:44px minmax(0,1fr) 44px; }
-  .character-counter input{ padding:0 2px; text-align:center; border-radius:0; }
-  .character-counter button{
-    height:44px; border:1px solid var(--line); background:var(--bg-card);
-    color:var(--violet-bright); font:500 1.2rem 'Sora',sans-serif; cursor:pointer;
-  }
-  .character-counter button:first-child{ border-right:0; }
-  .character-counter button:last-child{ border-left:0; }
-  .character-counter button:enabled:hover{ background:var(--violet-deep); color:var(--ink); }
-  .character-counter button:focus-visible{ outline:2px solid var(--bronze); }
-  #commission-form .character-counter button:disabled{ cursor:default; color:var(--ink-faint); opacity:1; }
-  @container (max-width:390px){
-    .base-fields{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; }
-    .base-characters{ grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .base-fields .base-characters label{ margin-bottom:0; }
-    .character-counter{ width:50%; min-width:130px; }
-  }
-  @container (max-width:238px){
-    .base-characters{ display:grid; }
-    .character-counter{ width:100%; }
-  }
   .advanced-settings select{ width:100%; }
   .measurement-choice{ position:relative; }
   .measurement-choice span{ display:none; }
@@ -3100,14 +3078,6 @@
                         <span aria-hidden="true">mm</span>
                       </div>
                     </div>
-                    <div class="base-characters">
-                      <label for="characters-per-base">Liczba postaci na podstawce</label>
-                      <div class="character-counter">
-                        <button type="button" data-character-step="-1" aria-label="Zmniejsz liczbę postaci na podstawce" disabled>−</button>
-                        <input id="characters-per-base" data-field="characters-per-base" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Liczba postaci na podstawce" required>
-                        <button type="button" data-character-step="1" aria-label="Zwiększ liczbę postaci na podstawce">+</button>
-                      </div>
-                    </div>
                   </div>
                 </section>
                 <section class="advanced-settings-section" aria-label="Ustawienia postaci">
@@ -3238,7 +3208,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-base-options"></script>
+<script type="module" src="order-form.mjs?v=20261217-base-dimensions"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

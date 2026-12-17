@@ -164,7 +164,6 @@ export function initOrderForm(win) {
     return {
       ...(noBase ? {} : { baseStyle }),
       baseMode: noBase ? 'none' : customBase ? 'custom' : 'standard',
-      charactersPerBase: noBase ? null : Number(field(card, 'characters-per-base').value),
       baseDiameter: customBase && diameterText !== '' ? Number(diameterText) : null,
       baseHeight: customBase && heightText !== '' ? Number(heightText) : null,
       measurementPoint: field(card, 'measurement-point').value
@@ -254,11 +253,7 @@ export function initOrderForm(win) {
       const input = field(card, 'size');
       const copiesInput = field(card, 'copies');
       const noBaseInput = field(card, 'no-base');
-      const characters = field(card, 'characters-per-base');
-      characters.name = prefix + 'liczba_postaci_na_podstawce';
-      characters.disabled = noBaseInput.checked;
       card.querySelector('.base-fields').hidden = noBaseInput.checked;
-      card.querySelector('[data-character-step="-1"]').disabled = !(characters.valueAsNumber > 1);
       field(card, 'base-diameter').disabled = noBaseInput.checked;
       field(card, 'base-height').disabled = noBaseInput.checked;
       if (noBaseInput.checked && measurement.value === 'withBase') measurement.value = 'highest';
@@ -339,7 +334,7 @@ export function initOrderForm(win) {
         el.removeAttribute('name');
         el.checked = el.defaultChecked;
       } else if (el.type === 'checkbox') el.checked = false;
-      else if (el.dataset.field === 'copies' || el.dataset.field === 'characters-per-base') el.value = '1';
+      else if (el.dataset.field === 'copies') el.value = '1';
       else if (el.dataset.field === 'measurement-point') el.value = 'head';
       else el.value = '';
     });
@@ -349,15 +344,6 @@ export function initOrderForm(win) {
     field(card, 'description').focus();
   });
   list.addEventListener('click', event => {
-    const step = event.target.closest('[data-character-step]');
-    if (step && !busy && !completed) {
-      const input = field(step.closest('.figurine-card'), 'characters-per-base');
-      if (input.disabled) return;
-      if (step.dataset.characterStep === '-1') input.stepDown();
-      else input.stepUp();
-      input.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
-      return;
-    }
     const removePhoto = event.target.closest('.remove-photo');
     if (removePhoto && !busy && !completed) {
       const card = removePhoto.closest('.figurine-card');
@@ -446,16 +432,6 @@ export function initOrderForm(win) {
         return false;
       }
       const customization = readCustomization(card);
-      const characters = field(card, 'characters-per-base');
-      characters.setCustomValidity('');
-      if (!characters.disabled && (!Number.isSafeInteger(customization.charactersPerBase) || customization.charactersPerBase < 1)) {
-        characters.setCustomValidity('Podaj pełną liczbę postaci na podstawce, co najmniej 1.');
-        closeModal();
-        field(card, 'advanced-settings').open = true;
-        characters.reportValidity();
-        characters.focus();
-        return false;
-      }
       if (customization.baseMode === 'custom') {
         if (!Number.isFinite(customization.baseDiameter) || customization.baseDiameter < 1 || customization.baseDiameter > 500) {
           diameterInput.setCustomValidity('Figurka ' + (index + 1) + ': podaj średnicę podstawki od 1 do 500 mm.');
@@ -727,8 +703,7 @@ export function initOrderForm(win) {
       const measurement = measurementLabels[customization.measurementPoint];
       payload.set(prefix + 'pomiar_wysokosci', measurement);
       const measurementSummary = customization.measurementPoint === 'withBase' ? measurement : 'do ' + measurement;
-      const characterSummary = customization.charactersPerBase === null ? '' : '\nLiczba postaci na podstawce: ' + customization.charactersPerBase;
-      return 'Figurka ' + (index + 1) + ': ' + size + ' mm, ' + copiesLabel + ', razem ' + formatPrice(getItemSubtotal(size, copies, items.length)) + '\nPodstawka: ' + baseLabel(customization) + characterSummary + '\nPomiar wysokości: ' + measurementSummary + '\nOpis: ' + field(card, 'description').value + '\nZdjęcia: ' + (Array.from(field(card, 'photos').files).map(file => file.name).join(', ') || 'brak');
+      return 'Figurka ' + (index + 1) + ': ' + size + ' mm, ' + copiesLabel + ', razem ' + formatPrice(getItemSubtotal(size, copies, items.length)) + '\nPodstawka: ' + baseLabel(customization) + '\nPomiar wysokości: ' + measurementSummary + '\nOpis: ' + field(card, 'description').value + '\nZdjęcia: ' + (Array.from(field(card, 'photos').files).map(file => file.name).join(', ') || 'brak');
     }).join('\n\n'));
     // Ten sam koszyk zachowuje identyfikator przy ponowieniu po błędzie sieci.
     const fingerprint = JSON.stringify(Array.from(payload.entries()).filter(([key]) => !['numer_zamowienia', 'status_platnosci'].includes(key)).map(([key, val]) => [key, typeof val === 'string' ? val : [val.name, val.size, val.lastModified]]));

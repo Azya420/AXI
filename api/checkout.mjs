@@ -31,10 +31,6 @@ export function validateOrder(order) {
     if (baseStyle !== undefined && (baseMode === 'none' || !['basic', 'decorated'].includes(baseStyle))) {
       throw new Error('Nieprawidłowy rodzaj podstawki.');
     }
-    const charactersPerBase = baseMode === 'none' ? null : item.charactersPerBase === undefined ? 1 : item.charactersPerBase;
-    if (baseMode !== 'none' && (!Number.isSafeInteger(charactersPerBase) || charactersPerBase < 1)) {
-      throw new Error('Nieprawidłowa liczba postaci na podstawce.');
-    }
     let baseDiameter = null;
     let baseHeight = null;
     if (baseMode === 'custom') {
@@ -46,7 +42,7 @@ export function validateOrder(order) {
     if (measurementPoint === 'withBase' && (baseMode === 'none' || baseHeight >= item.size)) {
       throw new Error('Pomiar całej figurki wymaga podstawki niższej niż figurka.');
     }
-    return { size: item.size, copies, description: cleanText(item.description, 300), baseMode, ...(baseStyle ? { baseStyle } : {}), baseDiameter, baseHeight, charactersPerBase, measurementPoint };
+    return { size: item.size, copies, description: cleanText(item.description, 300), baseMode, ...(baseStyle ? { baseStyle } : {}), baseDiameter, baseHeight, measurementPoint };
   });
   const deliveryMethod = order.deliveryMethod;
   if (!getDeliveryOption(deliveryMethod)) throw new Error('Nieprawidłowy sposób dostawy.');
@@ -104,7 +100,7 @@ export function stripeParameters(order, siteOrigin, preview = false, promotionId
     params.set('metadata[order_item_' + (index + 1) + ']', JSON.stringify({
       size: item.size, copies: item.copies, description: item.description,
       baseMode: item.baseMode, baseStyle: item.baseStyle, baseDiameter: item.baseDiameter, baseHeight: item.baseHeight,
-      charactersPerBase: item.charactersPerBase, measurementPoint: item.measurementPoint
+      measurementPoint: item.measurementPoint
     }));
   });
   params.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount');

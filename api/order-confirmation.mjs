@@ -56,8 +56,9 @@ function readItems(metadata) {
     const item = JSON.parse(metadata['order_item_' + (index + 1)] || 'null');
     if (!item || !Number.isInteger(item.size) || !Number.isSafeInteger(item.copies) || item.copies < 1) throw new Error('Invalid item metadata');
     const baseMode = item.baseMode === undefined ? 'standard' : item.baseMode;
-    const charactersPerBase = baseMode === 'none' ? null : item.charactersPerBase ?? 1;
-    if (baseMode !== 'none' && (!Number.isSafeInteger(charactersPerBase) || charactersPerBase < 1)) throw new Error('Invalid character count');
+    // Tylko starsze zamówienia mają zapisaną liczbę postaci.
+    const charactersPerBase = baseMode === 'none' ? null : item.charactersPerBase ?? null;
+    if (charactersPerBase !== null && (!Number.isSafeInteger(charactersPerBase) || charactersPerBase < 1)) throw new Error('Invalid character count');
     const measurementPoint = item.measurementPoint === undefined ? 'head' : item.measurementPoint;
     if (!['standard', 'custom', 'none'].includes(baseMode) || !['eyes', 'head', 'highest', 'withBase'].includes(measurementPoint)) throw new Error('Invalid customization metadata');
     const baseDiameter = baseMode === 'custom' ? Number(item.baseDiameter) : null;
