@@ -75,12 +75,12 @@ test('reject empty, oversized, fractional, string, out-of-range orders', () => {
 });
 test('advanced settings are validated and stored in Stripe metadata', () => {
   const customized = validateOrder({ ...order, items: [
-    { size: 32, baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes' },
+    { size: 32, baseMode: 'custom', baseStyle: 'decorated', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes' },
     { size: 80, baseMode: 'none', measurementPoint: 'highest' }
   ] });
   const params = stripeParameters(customized, config.siteOrigin);
   assert.deepEqual(JSON.parse(params.get('metadata[order_item_1]')), {
-    size: 32, copies: 1, description: '', baseMode: 'custom', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes'
+    size: 32, copies: 1, description: '', baseMode: 'custom', baseStyle: 'decorated', baseDiameter: 36.5, baseHeight: 4, charactersPerBase: 3, measurementPoint: 'eyes'
   });
   assert.deepEqual(JSON.parse(params.get('metadata[order_item_2]')), {
     size: 80, copies: 1, description: '', baseMode: 'none', baseDiameter: null, baseHeight: null, charactersPerBase: null, measurementPoint: 'highest'
@@ -93,6 +93,8 @@ test('advanced settings are validated and stored in Stripe metadata', () => {
   assert.deepEqual(validateOrder({ ...order, items: [whole, custom] }).items.map(item => item.measurementPoint), ['withBase', 'withBase']);
   for (const item of [
     { ...whole, baseMode: 'none' },
+    { size: 32, baseMode: 'none', baseStyle: 'basic' },
+    { size: 32, baseStyle: 'unknown' },
     ...[0, -1, 1.5, null, '2'].map(charactersPerBase => ({ ...whole, charactersPerBase })),
     { ...custom, baseHeight: 32 },
     { size: 32, baseMode: 'custom', baseDiameter: 30, measurementPoint: 'head' },

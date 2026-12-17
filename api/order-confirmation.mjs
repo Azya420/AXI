@@ -66,15 +66,18 @@ function readItems(metadata) {
     return {
       size: item.size, copies: item.copies,
       description: typeof item.description === 'string' && item.description ? item.description : 'Brak opisu',
-      baseMode, baseDiameter, baseHeight, charactersPerBase, measurementPoint
+      baseMode, baseStyle: item.baseStyle, baseDiameter, baseHeight, charactersPerBase, measurementPoint
     };
   });
 }
 
 function baseDescription(item) {
   if (item.baseMode === 'none') return 'Bez podstawki';
-  if (item.baseMode === 'custom') return item.baseDiameter + ' mm średnicy × ' + item.baseHeight + ' mm wysokości';
-  return 'Standardowa (dobrana do figurki)';
+  const style = item.baseStyle === 'basic' ? 'Podstawowa' : item.baseStyle === 'decorated' ? 'Aranżowana' : '';
+  if (item.baseMode === 'custom') {
+    return (style ? style + ' — ' : '') + item.baseDiameter + ' mm średnicy × ' + item.baseHeight + ' mm wysokości';
+  }
+  return style || 'Standardowa (dobrana do figurki)';
 }
 
 function measurementDescription(value) {

@@ -58,8 +58,9 @@ test('confirmation contains the approved text and paid order totals', () => {
 test('order summary distinguishes characters on one base from identical prints', () => {
   const item = JSON.parse(session.metadata.order_item_1);
   const message = buildOrderEmail({ ...session, metadata: {
-    ...session.metadata, order_item_1: JSON.stringify({ ...item, charactersPerBase: 4 })
+    ...session.metadata, order_item_1: JSON.stringify({ ...item, baseStyle: 'basic', charactersPerBase: 4 })
   } });
+  assert.match(message.text, /Podstawka: Podstawowa — 35 mm średnicy × 4 mm wysokości/);
   assert.match(message.text, /Liczba postaci na podstawce: 4/);
   assert.match(message.html, /Liczba postaci na podstawce:<\/strong> 4/);
   assert.match(message.text, /Liczba identycznych wydruków: 1/);
