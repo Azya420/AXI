@@ -254,16 +254,23 @@ test('projects 5 and 10 keep the same 3+ price in the calculator and order form'
   assert.equal(s.$('order-total').textContent, 'Suma: 212 zł');
   s.dom.window.close();
 });
-test('every measurement tip opens its own single captioned diagram without submitting', () => {
+test('each measurement tip shows all four captioned diagrams in the order of the options', () => {
   const s = setup(true);
   s.$('add-figurine-btn').click();
   for (const card of s.cards()) {
     const button = card.querySelector('.measurement-tip button');
     const guide = s.$(button.getAttribute('aria-describedby'));
     assert.ok(card.contains(guide));
-    assert.equal(guide.querySelectorAll('img').length, 1);
-    assert.match(guide.querySelector('img').src, /Infografika\.png/);
-    assert.equal(guide.textContent.trim(), 'Od stóp do czubka głowy');
+    const examples = Array.from(guide.querySelectorAll('.measurement-example'));
+    const options = card.querySelectorAll('[data-field="measurement-point"] option');
+    assert.deepEqual(examples.map(el => el.textContent.trim().toLowerCase()),
+      Array.from(options, option => option.text.toLowerCase()));
+    assert.deepEqual(examples.map(el => decodeURIComponent(new URL(el.querySelector('img').src).pathname)), [
+      '/preview/assets/Infografika do linii oczu.png',
+      '/preview/assets/Infografika.png',
+      '/preview/assets/Infografika do najwyższego punktu.png',
+      '/preview/assets/Infografika od dołu do czubka.png'
+    ]);
     button.click();
     assert.equal(button.getAttribute('aria-expanded'), 'true');
     button.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

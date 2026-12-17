@@ -1009,15 +1009,23 @@
   .measurement-tip button{ background:transparent; padding:0; }
   .measurement-tip button::before{ content:''; position:absolute; inset:-5px; }
   .measurement-tip .info-tip-text{
-    width:min(268px,calc(100vw - 32px)); padding:12px;
+    width:min(848px,calc(100vw - 32px)); padding:14px;
+    grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;
     text-align:center; font-weight:500; color:var(--ink);
   }
-  .measurement-tip button[aria-expanded="true"] + .info-tip-text{ display:block; }
+  .measurement-tip button[aria-expanded="true"] + .info-tip-text{ display:grid; }
   .measurement-tip .info-tip-text::before{ content:''; position:absolute; inset:-10px 0; }
-  .measurement-tip .below{ bottom:auto; top:calc(100% + 8px); }
+  .measurement-example{ text-wrap:balance; }
   .measurement-tip img{
-    display:block; width:100%; height:min(264px,var(--image-room,38vh));
-    object-fit:contain; margin-bottom:10px;
+    display:block; width:100%; height:min(244px,var(--image-room,32vh));
+    object-fit:contain; margin-bottom:8px;
+  }
+  @media (max-width:680px){
+    .measurement-tip .info-tip-text{
+      width:min(420px,calc(100vw - 24px)); grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px 8px; padding:12px 8px; font-size:.72rem;
+    }
+    .measurement-tip img{ height:min(174px,var(--image-room,23vh)); }
   }
   .size-info-tip .info-tip-text{ width:min(680px,calc(100vw - 32px)); padding:12px; }
   .size-tip-content{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
@@ -3078,8 +3086,22 @@
                       <span class="measurement-tip">
                         <button class="info-tip" type="button" aria-expanded="false" aria-label="Sposób pomiaru wysokości postaci" aria-describedby="measurement-guide">i</button>
                         <span class="info-tip-text" id="measurement-guide" role="tooltip">
-                          <img src="Infografika.png" alt="Pomiar wysokości postaci bez podstawki" loading="lazy">
-                          Od stóp do czubka głowy
+                          <span class="measurement-example">
+                            <img src="Infografika do linii oczu.png" alt="" loading="lazy">
+                            Od stóp do linii oczu
+                          </span>
+                          <span class="measurement-example">
+                            <img src="Infografika.png" alt="" loading="lazy">
+                            Od stóp do czubka głowy
+                          </span>
+                          <span class="measurement-example">
+                            <img src="Infografika do najwyższego punktu.png" alt="" loading="lazy">
+                            Od stóp do najwyższego punktu
+                          </span>
+                          <span class="measurement-example">
+                            <img src="Infografika od dołu do czubka.png" alt="" loading="lazy">
+                            Od dołu podstawki do najwyższego punktu
+                          </span>
                         </span>
                       </span>
                     </div>
@@ -3201,7 +3223,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-measurement-guide"></script>
+<script type="module" src="order-form.mjs?v=20261217-measurement-examples"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">

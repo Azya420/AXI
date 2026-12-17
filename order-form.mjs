@@ -333,11 +333,20 @@ export function initOrderForm(win) {
     function show() {
       closeMeasurementGuide();
       const rect = button.getBoundingClientRect();
-      const above = rect.top - (doc.querySelector('header')?.getBoundingClientRect().bottom || 0);
-      const below = doc.documentElement.clientHeight - rect.bottom;
-      guide.classList.toggle('below', above < 340 && below > above);
-      guide.style.setProperty('--image-room', Math.max(60, Math.max(above, below) - 78) + 'px');
+      const top = (doc.querySelector('header')?.getBoundingClientRect().bottom || 0) + 10;
+      const bottom = doc.documentElement.clientHeight - 10;
+      const above = rect.top - top - 8;
+      const below = bottom - rect.bottom - 8;
       button.setAttribute('aria-expanded', 'true');
+      // Measure the captions first, including any wrapped lines on narrow screens.
+      guide.style.setProperty('--image-room', '0px');
+      const rows = guide.lastElementChild.offsetTop === guide.firstElementChild.offsetTop ? 1 : 2;
+      const space = rows === 2 ? bottom - top : Math.max(above, below);
+      guide.style.setProperty('--image-room', Math.max(48, Math.floor((space - guide.offsetHeight - 2) / rows)) + 'px');
+      const height = guide.offsetHeight;
+      const preferred = above >= height || above > below ? rect.top - height - 8 : rect.bottom + 8;
+      guide.style.bottom = 'auto';
+      guide.style.top = (Math.max(top, Math.min(preferred, bottom - height)) - rect.top) + 'px';
       const edge = guide.offsetWidth / 2 + 12;
       const center = rect.left + rect.width / 2;
       guide.style.left = (Math.max(edge, Math.min(center, doc.documentElement.clientWidth - edge)) - rect.left) + 'px';
