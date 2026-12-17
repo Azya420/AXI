@@ -254,6 +254,24 @@ test('projects 5 and 10 keep the same 3+ price in the calculator and order form'
   assert.equal(s.$('order-total').textContent, 'Suma: 212 zł');
   s.dom.window.close();
 });
+test('every measurement tip opens its own single captioned diagram without submitting', () => {
+  const s = setup(true);
+  s.$('add-figurine-btn').click();
+  for (const card of s.cards()) {
+    const button = card.querySelector('.measurement-tip button');
+    const guide = s.$(button.getAttribute('aria-describedby'));
+    assert.ok(card.contains(guide));
+    assert.equal(guide.querySelectorAll('img').length, 1);
+    assert.match(guide.querySelector('img').src, /Infografika\.png/);
+    assert.equal(guide.textContent.trim(), 'Od stóp do czubka głowy');
+    button.click();
+    assert.equal(button.getAttribute('aria-expanded'), 'true');
+    button.dispatchEvent(new s.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+  }
+  assert.equal(s.calls.length, 0);
+  s.dom.window.close();
+});
 test('whole figurine height includes the base only on the chosen figurine', async () => {
   const s = setup();
   s.size(0, '32');

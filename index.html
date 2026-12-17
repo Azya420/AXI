@@ -1005,6 +1005,20 @@
     line-height:1.4;
   }
   .info-tip:hover .info-tip-text, .info-tip:focus-visible .info-tip-text{ display:block; }
+  .measurement-tip{ position:relative; display:inline-flex; }
+  .measurement-tip button{ background:transparent; padding:0; }
+  .measurement-tip button::before{ content:''; position:absolute; inset:-5px; }
+  .measurement-tip .info-tip-text{
+    width:min(268px,calc(100vw - 32px)); padding:12px;
+    text-align:center; font-weight:500; color:var(--ink);
+  }
+  .measurement-tip button[aria-expanded="true"] + .info-tip-text{ display:block; }
+  .measurement-tip .info-tip-text::before{ content:''; position:absolute; inset:-10px 0; }
+  .measurement-tip .below{ bottom:auto; top:calc(100% + 8px); }
+  .measurement-tip img{
+    display:block; width:100%; height:min(264px,var(--image-room,38vh));
+    object-fit:contain; margin-bottom:10px;
+  }
   .size-info-tip .info-tip-text{ width:min(680px,calc(100vw - 32px)); padding:12px; }
   .size-tip-content{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
   .size-tip-item{ display:grid; grid-template-rows:auto 1fr; gap:10px; min-width:0; }
@@ -3061,9 +3075,12 @@
                   <div>
                     <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
                       <label for="measurement-point" style="margin-bottom:0;">Wysokość postaci mierzona</label>
-                      <span class="info-tip" tabindex="0" role="button" aria-label="Informacja o sposobie pomiaru wysokości postaci">
-                        i
-                        <span class="info-tip-text">Od stóp mierzymy do linii oczu, czubka głowy lub najwyższego punktu. Jeśli wybierzesz całą figurkę, pomiar zaczniemy od spodu podstawki.</span>
+                      <span class="measurement-tip">
+                        <button class="info-tip" type="button" aria-expanded="false" aria-label="Sposób pomiaru wysokości postaci" aria-describedby="measurement-guide">i</button>
+                        <span class="info-tip-text" id="measurement-guide" role="tooltip">
+                          <img src="Infografika.png" alt="Pomiar wysokości postaci bez podstawki" loading="lazy">
+                          Od stóp do czubka głowy
+                        </span>
                       </span>
                     </div>
                     <div class="advanced-choice">
@@ -3184,7 +3201,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-base-select"></script>
+<script type="module" src="order-form.mjs?v=20261217-measurement-guide"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
