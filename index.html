@@ -820,11 +820,11 @@
   .advanced-settings summary::before{ content:'＋'; display:inline-block; margin-right:8px; color:var(--bronze); }
   .advanced-settings[open] summary::before{ content:'−'; }
   .advanced-settings-body{
-    margin-top:15px; padding:16px; display:grid; gap:16px;
+    margin-top:15px; padding:14px 16px 18px; display:grid; gap:18px;
     border-left:3px solid var(--violet-bright); background:rgba(8,3,18,0.35);
   }
   .advanced-settings-section{
-    display:grid; gap:14px; padding:0; scroll-margin-top:0;
+    display:grid; gap:12px; min-width:0; padding:0; scroll-margin-top:0;
   }
   .advanced-settings-section + .advanced-settings-section{
     padding-top:16px; border-top:1px solid rgba(167,139,250,0.16);
@@ -833,41 +833,59 @@
     margin:0; color:var(--bronze); font:500 0.69rem 'JetBrains Mono',monospace;
     letter-spacing:.16em; text-transform:uppercase;
   }
+  .base-settings{ container-type:inline-size; }
+  .base-heading{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; }
   .base-none-option{
-    position:relative; display:flex; align-items:center; gap:11px; width:max-content; max-width:100%;
-    margin:0; padding:9px 13px 9px 10px; color:var(--ink-dim);
-    border:1px solid rgba(167,139,250,.28); background:rgba(31,19,48,.58);
-    font:500 0.79rem 'Sora',sans-serif; letter-spacing:normal; text-transform:none; cursor:pointer;
-    transition:border-color .2s,background .2s,color .2s,box-shadow .2s;
+    display:flex; align-items:center; gap:9px; min-height:36px; margin:0;
+    font:500 .76rem 'Sora',sans-serif; letter-spacing:normal; text-transform:none;
+    color:var(--ink-dim); cursor:pointer;
   }
-  .base-none-option:hover{ border-color:var(--violet-bright); color:var(--ink); }
-  .base-none-option:has(input:checked){
-    color:var(--ink); border-color:var(--bronze); background:rgba(201,162,75,.08);
-    box-shadow:inset 3px 0 0 var(--bronze),0 0 18px rgba(201,162,75,.07);
-  }
+  .base-none-option:hover{ color:var(--ink); }
   .base-none-option input{
-    appearance:none; width:17px; height:17px; padding:0; flex:0 0 17px; margin:0;
-    border:1px solid var(--ink-faint); background:var(--bg); display:grid; place-items:center;
+    appearance:none; position:relative; margin:0; padding:0; width:34px; height:20px;
+    background:var(--bg-card); border:1px solid rgba(167,139,250,.45); border-radius:20px; cursor:pointer;
   }
   .base-none-option input::after{
-    content:'✓'; color:#150a22; font:700 .72rem 'Sora',sans-serif; transform:scale(0); transition:transform .15s ease;
+    content:''; position:absolute; top:3px; left:3px; width:12px; height:12px;
+    border-radius:50%; background:var(--ink-dim); transition:transform .15s ease;
   }
-  .base-none-option input:checked{ border-color:var(--bronze); background:var(--bronze); }
-  .base-none-option input:checked::after{ transform:scale(1); }
-  .base-none-option input:focus-visible{ outline:2px solid var(--violet-bright); outline-offset:3px; }
-  .base-dimensions{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  .base-dimensions input:disabled{ opacity:.45; cursor:not-allowed; }
-  .base-characters{ display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; }
-  .base-characters label{ margin:0; }
-  .character-counter{ display:grid; grid-template-columns:44px 68px 44px; }
-  .character-counter input{ padding:8px 4px; text-align:center; font-size:1rem; }
+  .base-none-option input:checked{ background:var(--violet-bright); }
+  .base-none-option input:checked::after{ transform:translateX(14px); background:var(--bg); }
+  .base-none-option input:focus-visible{ outline:2px solid var(--bronze); outline-offset:3px; }
+  .base-settings:has([data-field="no-base"]:checked) .base-fields{ display:none; }
+  .base-fields{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:12px; }
+  .base-fields > div{ min-width:0; }
+  .advanced-settings-section label:not(.base-none-option){
+    color:var(--ink-dim); font:500 .79rem/1.45 'Sora',sans-serif;
+    text-transform:none; letter-spacing:normal; margin-bottom:7px;
+  }
+  .base-measure{ position:relative; }
+  .base-measure span{
+    position:absolute; top:50%; right:12px; transform:translateY(-50%);
+    font:400 .74rem 'JetBrains Mono',monospace; color:var(--ink-dim); pointer-events:none;
+  }
+  .base-fields input{ height:44px; min-width:0; padding:0 38px 0 12px; font-size:1rem; }
+  .character-counter{ display:grid; grid-template-columns:44px minmax(0,1fr) 44px; }
+  .character-counter input{ padding:0 2px; text-align:center; border-radius:0; }
   .character-counter button{
     height:44px; border:1px solid var(--line); background:var(--bg-card);
     color:var(--violet-bright); font:500 1.2rem 'Sora',sans-serif; cursor:pointer;
   }
-  .character-counter button:enabled:hover{ border-color:var(--bronze); color:var(--bronze); }
+  .character-counter button:first-child{ border-right:0; }
+  .character-counter button:last-child{ border-left:0; }
+  .character-counter button:enabled:hover{ background:var(--violet-deep); color:var(--ink); }
   .character-counter button:focus-visible{ outline:2px solid var(--bronze); }
-  #commission-form .character-counter button:disabled{ cursor:default; opacity:.4; }
+  #commission-form .character-counter button:disabled{ cursor:default; color:var(--ink-faint); opacity:1; }
+  @container (max-width:390px){
+    .base-fields{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; }
+    .base-characters{ grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .base-fields .base-characters label{ margin-bottom:0; }
+    .character-counter{ width:50%; min-width:130px; }
+  }
+  @container (max-width:238px){
+    .base-characters{ display:grid; }
+    .character-counter{ width:100%; }
+  }
   .advanced-settings select{ width:100%; }
   .measurement-choice{ position:relative; }
   .measurement-choice span{ display:none; }
@@ -962,7 +980,7 @@
   @media (max-width: 700px){
     .figurine-card{ padding:16px; }
     .figurine-card .form-row{ grid-template-columns:1fr; }
-    .base-dimensions{ grid-template-columns:1fr; }
+    .advanced-settings-body{ padding:10px 12px 14px; gap:14px; }
     .promo-spotlight{ gap:13px; padding:15px 14px; }
     .promo-mark{ flex-basis:54px; height:54px; font-size:0.9rem; }
   }
@@ -3022,30 +3040,38 @@
             <details class="advanced-settings" data-field="advanced-settings">
               <summary>Ustawienia zaawansowane</summary>
               <div class="advanced-settings-body">
-                <section class="advanced-settings-section" aria-label="Ustawienia podstawki">
-                  <h4 class="advanced-settings-title">Podstawka</h4>
-                  <div class="base-dimensions">
+                <section class="advanced-settings-section base-settings" aria-label="Ustawienia podstawki">
+                  <div class="base-heading">
+                    <h4 class="advanced-settings-title">Podstawka</h4>
+                    <label class="base-none-option">
+                      <span>Bez podstawki</span>
+                      <input id="no-base" data-field="no-base" type="checkbox" role="switch" value="Tak">
+                    </label>
+                  </div>
+                  <div class="base-fields">
                     <div>
-                      <label for="base-diameter">Średnica podstawki (mm)</label>
-                      <input id="base-diameter" data-field="base-diameter" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="np. 32">
+                      <label for="base-diameter">Średnica</label>
+                      <div class="base-measure">
+                        <input id="base-diameter" data-field="base-diameter" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="np. 32" aria-label="Średnica podstawki (mm)">
+                        <span aria-hidden="true">mm</span>
+                      </div>
                     </div>
                     <div>
-                      <label for="base-height">Wysokość podstawki (mm)</label>
-                      <input id="base-height" data-field="base-height" type="number" min="1" max="100" step="0.1" inputmode="decimal" placeholder="np. 3">
+                      <label for="base-height">Wysokość</label>
+                      <div class="base-measure">
+                        <input id="base-height" data-field="base-height" type="number" min="1" max="100" step="0.1" inputmode="decimal" placeholder="np. 3" aria-label="Wysokość podstawki (mm)">
+                        <span aria-hidden="true">mm</span>
+                      </div>
+                    </div>
+                    <div class="base-characters">
+                      <label for="characters-per-base">Liczba postaci</label>
+                      <div class="character-counter">
+                        <button type="button" data-character-step="-1" aria-label="Zmniejsz liczbę postaci na podstawce" disabled>−</button>
+                        <input id="characters-per-base" data-field="characters-per-base" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Liczba postaci na podstawce" required>
+                        <button type="button" data-character-step="1" aria-label="Zwiększ liczbę postaci na podstawce">+</button>
+                      </div>
                     </div>
                   </div>
-                  <div class="base-characters">
-                    <label for="characters-per-base">Liczba postaci na podstawce</label>
-                    <div class="character-counter">
-                      <button type="button" data-character-step="-1" aria-label="Zmniejsz liczbę postaci na podstawce" disabled>−</button>
-                      <input id="characters-per-base" data-field="characters-per-base" type="number" min="1" step="1" value="1" inputmode="numeric" required>
-                      <button type="button" data-character-step="1" aria-label="Zwiększ liczbę postaci na podstawce">+</button>
-                    </div>
-                  </div>
-                  <label class="base-none-option">
-                    <input id="no-base" data-field="no-base" type="checkbox" value="Tak">
-                    <span>Bez podstawki</span>
-                  </label>
                 </section>
                 <section class="advanced-settings-section" aria-label="Ustawienia postaci">
                   <h4 class="advanced-settings-title">Postać</h4>
