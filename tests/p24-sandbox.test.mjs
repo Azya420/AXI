@@ -186,6 +186,27 @@ test('production checkout charges the full trusted amount through secure Przelew
   assert.match(sent.urlReturn, /^https:\/\/axi-checkout\.onrender\.com\/p24\/return\?sessionId=axip24\./);
 });
 
+test('P24 applies tiers per design, charges copies separately and shipping once', async () => {
+  const five = [32, 80, 120, 160, 220].map(size => ({ size }));
+  for (const [items, subtotal] of [
+    [[{ size: 32, copies: 10 }], 20800],
+    [five, 87200],
+    [[{ size: 32, copies: 6 }, ...five.slice(1)], 92200],
+    [[...five, ...five], 170400]
+  ]) {
+    let sent;
+    const response = await handleP24Register(request({ ...order, items }), productionConfig, async (_, options) => {
+      sent = JSON.parse(options.body);
+      return Response.json({ data: { token: 'tiers-12345678-abcd-4321-abcd-123456789012' }, responseCode: 0 });
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.subtotal, subtotal);
+    assert.equal(sent.amount, subtotal + 1649);
+    assert.equal(sent.shipping, 1649);
+  }
+});
+
 test('production P24 validates the existing promotion code and charges the discounted amount', async () => {
   const calls = [];
   const withCode = { ...order, promotionCode: 'SAVE10' };

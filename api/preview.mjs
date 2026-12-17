@@ -48,6 +48,7 @@ const headers = {
 // Ścisła lista plików: podgląd nigdy nie udostępnia katalogu api, .env ani repozytorium.
 const modules = {
   '/preview/order-form.mjs': new URL('../order-form.mjs', import.meta.url),
+  '/preview/quantity-offer.mjs': new URL('../quantity-offer.mjs', import.meta.url),
   '/preview/pricing.mjs': new URL('../pricing.mjs', import.meta.url)
 };
 

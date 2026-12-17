@@ -1,4 +1,5 @@
-import { MAX_FIGURINES, PRICE_BRACKETS, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption, formatPrice } from './pricing.mjs?v=20261125-prices';
+import { MAX_FIGURINES, getProjectTier, PROJECT_TIERS, PRICING_VERSION, TERMS_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption, formatPrice } from './pricing.mjs?v=20261217-tiers';
+import { initQuantityOffer } from './quantity-offer.mjs?v=20261217-tiers';
 
 export function initOrderForm(win) {
   const doc = win.document;
@@ -16,22 +17,13 @@ export function initOrderForm(win) {
   const modal = byId('shipping-modal');
   const errorBox = byId('order-error');
   const preview = win.AXI_PREVIEW_MODE === true;
-  const pairMinimumPrice = Math.min(...PRICE_BRACKETS.map(price => price.pairAmount));
-  const bulkMinimumPrice = Math.min(...PRICE_BRACKETS.map(price => price.bulkAmount));
-  byId('promo-spotlight').hidden = false;
-  byId('promo-discount').textContent = '2+';
-  byId('promo-pair-price').textContent = formatPrice(pairMinimumPrice);
-  byId('promo-bulk-price').textContent = formatPrice(bulkMinimumPrice);
-  byId('journey-min-price').textContent = formatPrice(bulkMinimumPrice);
+  const updateProgress = initQuantityOffer(doc);
 
   const heroPriceSize = byId('hero-price-size');
   const heroPriceResult = byId('hero-price-result');
   const heroPriceChecker = heroPriceSize?.closest('.hero-price-checker');
   const heroPriceRow = byId('hero-price-checker-row');
   const heroPricePromo = byId('hero-price-promo');
-  const heroPromoPrice1 = byId('hero-promo-price-1');
-  const heroPromoPrice2 = byId('hero-promo-price-2');
-  const heroPromoPrice3 = byId('hero-promo-price-3');
   function updateHeroPrice() {
     if (!heroPriceSize || !heroPriceResult) return;
     const rawSize = heroPriceSize.value.trim();
@@ -53,9 +45,9 @@ export function initOrderForm(win) {
     heroPriceResult.classList.toggle('is-error', !price);
     if (heroPricePromo) heroPricePromo.hidden = !price;
     if (!price) return;
-    heroPromoPrice1.textContent = formatPrice(getPrice(size, 1).amount) + '/szt.';
-    heroPromoPrice2.textContent = formatPrice(getPrice(size, 2).amount) + '/szt.';
-    heroPromoPrice3.textContent = formatPrice(getPrice(size, BULK_MIN_FIGURINES).amount) + '/szt.';
+    for (const tier of PROJECT_TIERS) {
+      byId('hero-promo-price-' + tier).textContent = formatPrice(getPrice(size, tier).amount);
+    }
   }
   if (heroPriceSize && heroPriceResult) {
     heroPriceSize.addEventListener('input', updateHeroPrice);
@@ -227,7 +219,6 @@ export function initOrderForm(win) {
     let total = 0;
     let valid = true;
     const all = cards();
-    const bulkPricing = all.length >= BULK_MIN_FIGURINES;
     const quantityPricing = all.length >= 2;
     all.forEach((card, index) => {
       card.querySelector('legend').textContent = 'Figurka ' + (index + 1);
@@ -281,7 +272,7 @@ export function initOrderForm(win) {
       }
     });
     const totalCopies = all.reduce((sum, card) => sum + (Number.isInteger(Number(field(card, 'copies').value)) ? Number(field(card, 'copies').value) : 0), 0);
-    const label = countLabel(totalCopies) + (totalCopies !== all.length ? ' · ' + all.length + (all.length === 1 ? ' projekt' : ' projekty') : '');
+    const label = countLabel(totalCopies) + (totalCopies !== all.length ? ' · ' + all.length + (all.length === 1 ? ' projekt' : all.length <= 4 ? ' projekty' : ' projektów') : '');
     const shippingAmount = getDeliveryOption(deliveryMethod()).amount;
     if (promotionReview?.key !== pricingKey()) promotionReview = null;
     const applied = valid && promotionReview;
@@ -299,22 +290,7 @@ export function initOrderForm(win) {
     submitBtn.textContent = applied ? 'Przejdź do płatności' : currentPromotion() ? 'Sprawdź kod i cenę' : totalCopies === 1 ? 'Zamów figurkę' : 'Zamów figurki';
     addBtn.disabled = all.length >= MAX_FIGURINES;
     addBtn.textContent = all.length >= MAX_FIGURINES ? 'Maksymalnie ' + MAX_FIGURINES + ' projektów w zamówieniu' : '+ Dodaj kolejny projekt';
-    const progress = Math.min(all.length, BULK_MIN_FIGURINES);
-    byId('discount-progress-fill').style.width = ((progress - 1) / (BULK_MIN_FIGURINES - 1) * 100) + '%';
-    byId('discount-progress').dataset.level = String(progress);
-    const selectedSizes = all.map(card => Number(field(card, 'size').value));
-    const progressPrice = (figurineCount, fallbackAmount) => {
-      const amounts = selectedSizes.map(size => getPrice(size, figurineCount)?.amount).filter(Number.isInteger);
-      if (!amounts.length) return 'od ' + formatPrice(fallbackAmount) + '/szt.';
-      const varies = amounts.length !== all.length || new Set(amounts).size > 1;
-      return (varies ? 'od ' : '') + formatPrice(Math.min(...amounts)) + '/szt.';
-    };
-    byId('discount-step-price-1').textContent = progressPrice(1, 11800);
-    byId('discount-step-price-2').textContent = progressPrice(2, 10600);
-    byId('discount-step-price-3').textContent = progressPrice(3, 7800);
-    byId('discount-step-1').classList.toggle('active', progress >= 1);
-    byId('discount-step-2').classList.toggle('active', progress >= 2);
-    byId('discount-step-3').classList.toggle('active', progress >= 3);
+    updateProgress(all.map(card => Number(field(card, 'size').value)));
   }
   addBtn.addEventListener('click', () => {
     if (busy || completed || cards().length >= MAX_FIGURINES) return;
@@ -670,7 +646,7 @@ export function initOrderForm(win) {
     if (preview) payload.set('tryb', 'TEST — NIE REALIZOWAĆ');
     payload.set('kod_promocyjny', promotionCode);
     payload.set('wersja_cennika', PRICING_VERSION);
-    payload.set('uwaga_dotyczaca_ceny', 'Obowiązują ceny bazowe oraz cennik ilościowy dla 2 i co najmniej 3 projektów. Zaakceptowany kod może dodatkowo obniżyć sumę. Przed realizacją sprawdź płatność w Przelewy24 po numerze zamówienia.');
+    payload.set('uwaga_dotyczaca_ceny', 'Obowiązują ceny bazowe oraz cennik ilościowy dla 2, 3–4, 5–9 i co najmniej 10 projektów. Zaakceptowany kod może dodatkowo obniżyć sumę. Przed realizacją sprawdź płatność w Przelewy24 po numerze zamówienia.');
     const regularSubtotal = items.reduce((sum, item) => sum + getPrice(item.size).regularAmount + (item.copies - 1) * getPrice(item.size).additionalCopyAmount, 0);
     const saleSubtotal = items.reduce((sum, item) => sum + getPrice(item.size).saleAmount + (item.copies - 1) * getPrice(item.size).additionalCopyAmount, 0);
     const subtotal = items.reduce((sum, item) => sum + getItemSubtotal(item.size, item.copies, items.length), 0);
@@ -680,6 +656,7 @@ export function initOrderForm(win) {
     payload.set('rabat_automatyczny', formatPrice(regularSubtotal - saleSubtotal));
     payload.set('rabat_ilosciowy', formatPrice(saleSubtotal - subtotal));
     payload.set('cennik_3_plus', items.length >= BULK_MIN_FIGURINES ? 'Tak' : 'Nie');
+    payload.set('prog_cenowy_projektow', String(getProjectTier(items.length)));
     payload.set('cena_przed_kodem', formatPrice(subtotal + shippingAmount));
     payload.set('rabat', formatPrice(regularSubtotal - subtotal));
     payload.set('wersja_regulaminu', TERMS_VERSION);

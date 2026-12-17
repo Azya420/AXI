@@ -1,5 +1,5 @@
 export const MAX_FIGURINES = 20;
-export const PRICING_VERSION = '2026-11-25-prices';
+export const PRICING_VERSION = '2026-12-17-project-tiers';
 export const TERMS_VERSION = '2026-11-26';
 export const AUTOMATIC_DISCOUNT_PERCENT = 0;
 export const SHIPPING_AMOUNT = 1649;
@@ -8,6 +8,10 @@ export const DELIVERY_OPTIONS = Object.freeze({
   address: Object.freeze({ amount: 1949, displayName: 'Dostawa na adres' })
 });
 export const BULK_MIN_FIGURINES = 3;
+export const PROJECT_TIERS = Object.freeze([1, 2, BULK_MIN_FIGURINES, 5, 10]);
+export function getProjectTier(count) {
+  return PROJECT_TIERS.findLast(min => count >= min) ?? 1;
+}
 // Kwoty w groszach. Cena bazowa nie jest deklaracją historycznej ceny z 30 dni.
 // Rabat jest naliczany także na serwerze; klient nie przekazuje własnych kwot.
 export const PRICE_BRACKETS = [
@@ -25,9 +29,14 @@ export function getPrice(size, figurineCount = 1) {
   if (!Number.isInteger(size)) return null;
   const price = PRICE_BRACKETS.find(item => size >= item.min && size <= item.max);
   if (!price) return null;
-  if (figurineCount >= BULK_MIN_FIGURINES) return { ...price, amount: price.bulkAmount };
-  if (figurineCount === 2) return { ...price, amount: price.pairAmount };
-  return price;
+  // Każdy projekt w koszyku 5+ kosztuje o 8 zł mniej niż w 3+, a w 10+ o 12 zł mniej.
+  switch (getProjectTier(figurineCount)) {
+    case 10: return { ...price, amount: price.bulkAmount - 1200 };
+    case 5: return { ...price, amount: price.bulkAmount - 800 };
+    case BULK_MIN_FIGURINES: return { ...price, amount: price.bulkAmount };
+    case 2: return { ...price, amount: price.pairAmount };
+    default: return price;
+  }
 }
 export function getItemSubtotal(size, copies = 1, figurineCount = 1) {
   const price = getPrice(size, figurineCount);

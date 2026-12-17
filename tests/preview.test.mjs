@@ -42,11 +42,12 @@ test('preview renders the actual form, preserves navigation, loads branch images
   assert.match(html, /id="promo-bulk-price"/);
   assert.match(html, /class="journey-price-sticker"/);
   assert.match(html, /\.journey-source \.journey-media img\{\s*object-fit:contain;/);
-  assert.match(html, /id="journey-min-price">78 zł/);
-  assert.match(html, /w zestawie/);
+  assert.match(html, /id="journey-min-price">66 zł/);
+  assert.match(html, /10\+ projektów/);
   assert.doesNotMatch(html, /id="promo-countdown"/);
   assert.match(html, /Rabat ilościowy/);
-  assert.match(html, /78 zł\/szt\./);
+  assert.match(html, /id="discount-step-price-5">od 70 zł/);
+  assert.match(html, /id="discount-step-price-10">od 66 zł/);
   assert.ok(html.indexOf('id="promo-spotlight"') < html.indexOf('<form id="commission-form"'));
   assert.ok(!html.includes('id="shipping-cost-label"'));
   assert.ok(!html.includes('preview-send-basin'));
