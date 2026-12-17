@@ -156,7 +156,7 @@ export function initOrderForm(win) {
     withBase: 'od spodu podstawki do najwyższego punktu figurki'
   };
   function readCustomization(card) {
-    const baseStyle = card.querySelector('.base-options input:checked').value;
+    const baseStyle = field(card, 'base-style').value;
     const noBase = baseStyle === 'none';
     const diameterText = field(card, 'base-diameter').value.trim();
     const heightText = field(card, 'base-height').value.trim();
@@ -243,21 +243,20 @@ export function initOrderForm(win) {
       field(card, 'photos').name = prefix + 'zdjecia';
       field(card, 'size').name = prefix + 'rozmiar';
       field(card, 'copies').name = prefix + 'liczba_identycznych_wydrukow';
-      card.querySelectorAll('.base-options input').forEach(option => {
-        option.name = prefix + 'rodzaj_podstawki';
-      });
+      const base = field(card, 'base-style');
+      field(card, 'base-display').textContent = base.selectedOptions[0]?.text || '';
       field(card, 'base-diameter').name = prefix + 'srednica_podstawki_mm';
       field(card, 'base-height').name = prefix + 'wysokosc_podstawki_mm';
       const measurement = field(card, 'measurement-point');
       measurement.name = prefix + 'punkt_pomiaru_wysokosci';
       const input = field(card, 'size');
       const copiesInput = field(card, 'copies');
-      const noBaseInput = field(card, 'no-base');
-      card.querySelector('.base-fields').hidden = noBaseInput.checked;
-      field(card, 'base-diameter').disabled = noBaseInput.checked;
-      field(card, 'base-height').disabled = noBaseInput.checked;
-      if (noBaseInput.checked && measurement.value === 'withBase') measurement.value = 'highest';
-      measurement.querySelector('option[value="withBase"]').disabled = noBaseInput.checked;
+      const noBase = base.value === 'none';
+      card.querySelector('.base-fields').hidden = noBase;
+      field(card, 'base-diameter').disabled = noBase;
+      field(card, 'base-height').disabled = noBase;
+      if (noBase && measurement.value === 'withBase') measurement.value = 'highest';
+      measurement.querySelector('option[value="withBase"]').disabled = noBase;
       field(card, 'measurement-display').textContent = measurement.selectedOptions[0]?.text || '';
       input.setCustomValidity('');
       copiesInput.setCustomValidity('');
@@ -330,11 +329,9 @@ export function initOrderForm(win) {
     card.querySelectorAll('[id]').forEach(el => { el.id += suffix; });
     card.querySelectorAll('label[for]').forEach(el => { el.htmlFor += suffix; });
     card.querySelectorAll('input, textarea, select').forEach(el => {
-      if (el.type === 'radio') {
-        el.removeAttribute('name');
-        el.checked = el.defaultChecked;
-      } else if (el.type === 'checkbox') el.checked = false;
+      if (el.type === 'checkbox') el.checked = false;
       else if (el.dataset.field === 'copies') el.value = '1';
+      else if (el.dataset.field === 'base-style') el.value = 'decorated';
       else if (el.dataset.field === 'measurement-point') el.value = 'head';
       else el.value = '';
     });
@@ -697,7 +694,6 @@ export function initOrderForm(win) {
       const { size, copies, ...customization } = items[index];
       const copiesLabel = copies === 1 ? '1 identyczny wydruk' : copies >= 2 && copies <= 4 ? copies + ' identyczne wydruki' : copies + ' identycznych wydruków';
       const prefix = index === 0 ? '' : 'figurka_' + (index + 1) + '_';
-      payload.delete(prefix + 'rodzaj_podstawki');
       payload.set(prefix + 'podstawka', baseLabel(customization));
       if (customization.baseMode === 'none') payload.set(prefix + 'bez_podstawki', 'Tak');
       const measurement = measurementLabels[customization.measurementPoint];

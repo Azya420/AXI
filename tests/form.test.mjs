@@ -177,8 +177,11 @@ test('advanced settings are independent for every figurine and reach checkout an
   const first = s.cards()[0];
   assert.equal(first.querySelector('[data-field="advanced-settings"]').open, false);
   assert.equal(first.querySelector('[data-field="measurement-point"]').value, 'head');
-  assert.equal(first.querySelector('.base-options input:checked').value, 'decorated');
-  s.$('basic-base').click();
+  const base = s.$('base-style');
+  assert.equal(base.value, 'decorated');
+  assert.deepEqual(Array.from(base.options, option => option.text), ['Bez Podstawki', 'Podstawowa', 'Aranżowana']);
+  assert.equal(first.querySelector('[data-field="base-display"]').textContent, 'Aranżowana');
+  s.input(s.$('base-style'), 'basic');
   s.input(first.querySelector('[data-field="base-diameter"]'), '36.5');
   s.input(first.querySelector('[data-field="base-height"]'), '4');
   assert.equal(first.querySelector('[data-field="characters-per-base"]'), null);
@@ -187,9 +190,11 @@ test('advanced settings are independent for every figurine and reach checkout an
 
   s.$('add-figurine-btn').click(); s.size(1, '80');
   const second = s.cards()[1];
-  assert.equal(second.querySelector('.base-options input:checked').value, 'decorated');
-  const noBase = second.querySelector('[data-field="no-base"]');
-  noBase.checked = true; noBase.dispatchEvent(new s.dom.window.Event('change', { bubbles: true }));
+  const secondBase = second.querySelector('[data-field="base-style"]');
+  assert.equal(secondBase.value, 'decorated');
+  s.input(secondBase, 'none');
+  assert.equal(second.querySelector('[data-field="base-display"]').textContent, 'Bez Podstawki');
+  assert.equal(first.querySelector('[data-field="base-display"]').textContent, 'Podstawowa');
   const secondPoint = second.querySelector('[data-field="measurement-point"]');
   secondPoint.value = 'highest'; secondPoint.dispatchEvent(new s.dom.window.Event('change', { bubbles: true }));
   assert.equal(second.querySelector('[data-field="base-diameter"]').disabled, true);
@@ -214,10 +219,10 @@ test('advanced settings are independent for every figurine and reach checkout an
 test('the base selection stays with its project when removing the first card', async () => {
   const s = setup();
   s.size(0, '32');
-  s.$('no-base').click();
+  s.input(s.$('base-style'), 'none');
   s.$('add-figurine-btn').click();
   s.size(1, '32');
-  s.cards()[1].querySelector('.base-options [value="basic"]').click();
+  s.input(s.cards()[1].querySelector('[data-field="base-style"]'), 'basic');
   s.cards()[0].querySelector('.remove-figurine').click();
   s.$('add-figurine-btn').click();
   s.size(1, '32');
@@ -260,11 +265,11 @@ test('whole figurine height includes the base only on the chosen figurine', asyn
   assert.equal(display.textContent, 'od stóp do linii oczu');
   s.input(point, 'withBase');
   assert.equal(display.textContent, 'Od dołu podstawki do najwyższego punktu');
-  s.$('no-base').click();
+  s.input(s.$('base-style'), 'none');
   assert.equal(point.value, 'highest');
   assert.equal(point.querySelector('[value="withBase"]').disabled, true);
   assert.equal(display.textContent, 'od stóp do najwyższego punktu');
-  s.$('basic-base').click();
+  s.input(s.$('base-style'), 'basic');
   assert.equal(point.querySelector('[value="withBase"]').disabled, false);
   s.input(point, 'withBase');
   s.$('add-figurine-btn').click();

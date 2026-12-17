@@ -833,24 +833,6 @@
     margin:0; color:var(--bronze); font:500 0.69rem 'JetBrains Mono',monospace;
     letter-spacing:.16em; text-transform:uppercase;
   }
-  .base-settings{ container-type:inline-size; }
-  .base-options{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-  .base-options label{
-    display:flex; position:relative; margin:0; text-transform:none; letter-spacing:normal;
-    font:500 .78rem/1.35 'Sora',sans-serif; cursor:pointer;
-  }
-  .base-options input{ position:absolute; inset:0; margin:0; height:100%; opacity:0; cursor:pointer; }
-  .base-options span{
-    display:grid; place-items:center; width:100%; min-height:44px; padding:6px 3px; text-align:center;
-    background:var(--bg); border:1px solid var(--line); color:var(--ink-dim);
-  }
-  .base-options label:hover span{ border-color:var(--violet-bright); color:var(--ink); }
-  .base-options input:checked + span{
-    border-color:var(--violet-bright); background:rgba(167,139,250,.16); color:var(--ink);
-  }
-  .base-options input:focus-visible + span{ outline:2px solid var(--bronze); outline-offset:2px; }
-  @container (max-width:330px){ .base-options label{ font-size:.71rem; } }
-  @container (max-width:268px){ .base-options{ grid-template-columns:1fr; } }
   .base-fields{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .base-fields > div{ min-width:0; }
   .advanced-settings-section label[for]{
@@ -864,21 +846,21 @@
   }
   .base-fields input{ height:44px; min-width:0; padding:0 38px 0 12px; font-size:1rem; }
   .advanced-settings select{ width:100%; }
-  .measurement-choice{ position:relative; }
-  .measurement-choice span{ display:none; }
+  .advanced-choice{ position:relative; }
+  .advanced-choice span{ display:none; }
   @media (max-width: 540px){
-    .measurement-choice span:not(:empty){
+    .advanced-choice span:not(:empty){
       display:block; padding:12px 32px 12px 14px; font:0.92rem/1.45 'Sora',sans-serif;
       color:var(--ink); background:var(--bg); border:1px solid var(--line);
     }
-    .measurement-choice span:not(:empty)::after{
+    .advanced-choice span:not(:empty)::after{
       content:''; position:absolute; top:50%; right:14px; width:6px; height:6px;
       border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-70%) rotate(45deg);
     }
-    .measurement-choice span:not(:empty) + select{
+    .advanced-choice span:not(:empty) + select{
       position:absolute; inset:0; height:100%; opacity:0; font-size:16px;
     }
-    .measurement-choice:focus-within span{ border-color:var(--violet-bright); }
+    .advanced-choice:focus-within span{ border-color:var(--violet-bright); }
   }
   .figurine-actions{ display:flex; justify-content:flex-end; }
   .remove-figurine{ background:none; border:0; color:var(--ink-dim); cursor:pointer; text-decoration:underline; padding:8px; font:inherit; font-size:0.8rem; }
@@ -3047,21 +3029,15 @@
             <details class="advanced-settings" data-field="advanced-settings">
               <summary>Ustawienia zaawansowane</summary>
               <div class="advanced-settings-body">
-                <section class="advanced-settings-section base-settings" aria-label="Ustawienia podstawki">
+                <section class="advanced-settings-section" aria-label="Ustawienia podstawki">
                   <h4 class="advanced-settings-title">Podstawka</h4>
-                  <div class="base-options" role="radiogroup" aria-label="Rodzaj podstawki">
-                    <label>
-                      <input id="no-base" data-field="no-base" type="radio" name="rodzaj_podstawki" value="none">
-                      <span>Bez Podstawki</span>
-                    </label>
-                    <label>
-                      <input id="basic-base" type="radio" name="rodzaj_podstawki" value="basic">
-                      <span>Podstawowa</span>
-                    </label>
-                    <label>
-                      <input id="decorated-base" type="radio" name="rodzaj_podstawki" value="decorated" checked>
-                      <span>Aranżowana</span>
-                    </label>
+                  <div class="advanced-choice">
+                    <span data-field="base-display" aria-hidden="true"></span>
+                    <select id="base-style" data-field="base-style" aria-label="Rodzaj podstawki">
+                      <option value="none">Bez Podstawki</option>
+                      <option value="basic">Podstawowa</option>
+                      <option value="decorated" selected>Aranżowana</option>
+                    </select>
                   </div>
                   <div class="base-fields">
                     <div>
@@ -3090,7 +3066,7 @@
                         <span class="info-tip-text">Od stóp mierzymy do linii oczu, czubka głowy lub najwyższego punktu. Jeśli wybierzesz całą figurkę, pomiar zaczniemy od spodu podstawki.</span>
                       </span>
                     </div>
-                    <div class="measurement-choice">
+                    <div class="advanced-choice">
                       <span data-field="measurement-display" aria-hidden="true"></span>
                       <select id="measurement-point" data-field="measurement-point">
                         <option value="eyes">od stóp do linii oczu</option>
@@ -3208,7 +3184,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-base-dimensions"></script>
+<script type="module" src="order-form.mjs?v=20261217-base-select"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
