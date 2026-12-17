@@ -853,7 +853,8 @@
   .base-none-option input:checked::after{ transform:translateX(14px); background:var(--bg); }
   .base-none-option input:focus-visible{ outline:2px solid var(--bronze); outline-offset:3px; }
   .base-settings:has([data-field="no-base"]:checked) .base-fields{ display:none; }
-  .base-fields{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:12px; }
+  .base-fields{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:12px; align-items:end; }
+  .base-characters label{ text-wrap:balance; }
   .base-fields > div{ min-width:0; }
   .advanced-settings-section label:not(.base-none-option){
     color:var(--ink-dim); font:500 .79rem/1.45 'Sora',sans-serif;
@@ -3094,7 +3095,7 @@
                       </div>
                     </div>
                     <div class="base-characters">
-                      <label for="characters-per-base">Liczba postaci</label>
+                      <label for="characters-per-base">Liczba postaci na podstawce</label>
                       <div class="character-counter">
                         <button type="button" data-character-step="-1" aria-label="Zmniejsz liczbę postaci na podstawce" disabled>−</button>
                         <input id="characters-per-base" data-field="characters-per-base" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Liczba postaci na podstawce" required>
