@@ -287,13 +287,13 @@ test('whole figurine height includes the base only on the chosen figurine', asyn
   assert.equal(point.labels[0].textContent, 'Wysokość postaci mierzona');
   assert.equal(display.textContent, 'Od stóp do czubka głowy');
   s.input(point, 'eyes');
-  assert.equal(display.textContent, 'od stóp do linii oczu');
+  assert.equal(display.textContent, 'Od stóp do linii oczu');
   s.input(point, 'withBase');
-  assert.equal(display.textContent, 'w pełnym zakresie');
+  assert.equal(display.textContent, 'W pełnym zakresie');
   s.input(s.$('base-style'), 'none');
   assert.equal(point.value, 'highest');
   assert.equal(point.querySelector('[value="withBase"]').disabled, true);
-  assert.equal(display.textContent, 'od stóp do najwyższego punktu');
+  assert.equal(display.textContent, 'Od stóp do najwyższego punktu');
   s.input(s.$('base-style'), 'basic');
   assert.equal(point.querySelector('[value="withBase"]').disabled, false);
   s.input(point, 'withBase');
