@@ -155,11 +155,11 @@ Dostawa: ${money(shippingAmount)}
 
 CO DALEJ?
 
-Przygotujemy model poglądowy postaci i prześlemy go do akceptacji w ciągu 3 dni roboczych.
+Przygotujemy model postaci i prześlemy nagranie poglądowe do akceptacji w ciągu 3 dni roboczych.
 
-Od momentu przesłania modelu masz 3 dni na przekazanie uwag. Zamówienie obejmuje jedną bezpłatną rundę poprawek. Jeśli nie otrzymamy odpowiedzi w tym terminie, figurka zostanie wydrukowana w przedstawionej formie.
+Od momentu przesłania modelu masz 3 dni na akceptację lub przekazanie uwag. Jeśli nie otrzymamy odpowiedzi w tym terminie, figurka zostanie wydrukowana w przedstawionej formie.
 
-Po akceptacji modelu, upływie terminu na odpowiedź albo zakończeniu bezpłatnej rundy poprawek figurka będzie gotowa do wysyłki w ciągu 5 dni roboczych.
+Po akceptacji modelu lub upływie terminu na odpowiedź figurka będzie gotowa do wysyłki w ciągu 5 dni roboczych.
 
 W załączniku znajdziesz regulamin obowiązujący w dniu złożenia zamówienia. Zachowaj tę wiadomość jako potwierdzenie zawarcia umowy.
 
@@ -194,9 +194,9 @@ AXI3D`;
       Figurki: ${escapeHtml(money(figurinesTotal))}<br>Dostawa: ${escapeHtml(money(shippingAmount))}<br><strong>Łącznie zapłacono: ${escapeHtml(money(total))}</strong>
     </div>
     ${sectionTitle('CO DALEJ?')}
-    <p>Przygotujemy model poglądowy postaci i prześlemy go do akceptacji w ciągu 3 dni roboczych.</p>
-    <p>Od momentu przesłania modelu masz 3 dni na przekazanie uwag. Zamówienie obejmuje jedną bezpłatną rundę poprawek. Jeśli nie otrzymamy odpowiedzi w tym terminie, figurka zostanie wydrukowana w przedstawionej formie.</p>
-    <p>Po akceptacji modelu, upływie terminu na odpowiedź albo zakończeniu bezpłatnej rundy poprawek figurka będzie gotowa do wysyłki w ciągu 5 dni roboczych.</p>
+    <p>Przygotujemy model postaci i prześlemy nagranie poglądowe do akceptacji w ciągu 3 dni roboczych.</p>
+    <p>Od momentu przesłania modelu masz 3 dni na akceptację lub przekazanie uwag. Jeśli nie otrzymamy odpowiedzi w tym terminie, figurka zostanie wydrukowana w przedstawionej formie.</p>
+    <p>Po akceptacji modelu lub upływie terminu na odpowiedź figurka będzie gotowa do wysyłki w ciągu 5 dni roboczych.</p>
     <p>W załączniku znajdziesz regulamin obowiązujący w dniu złożenia zamówienia. Zachowaj tę wiadomość jako potwierdzenie zawarcia umowy.</p>
     <p>Masz pytania dotyczące zamówienia? Napisz na <a href="mailto:kontakt@axi3d.pl" style="color:#542077">kontakt@axi3d.pl</a> lub zadzwoń pod numer 517 703 886.</p>
     <p style="margin-top:28px">Pozdrawiamy<br><strong>AXI3D</strong></p>
