@@ -1,3 +1,4 @@
+import { previewPaymentConfig } from '../api/preview.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -506,4 +507,96 @@ test('hidden live page submits a TEST LIVE intake and accepts only secure P24 fo
   assert.match(calls[1].url, /^https:\/\/usebasin\.com\//);
   assert.deepEqual(redirects, [P24_PRODUCTION_GATEWAY + 'live-12345678-abcd-4321-abcd-123456789012']);
   dom.window.close();
+});
+
+const previewSettings = {
+  ...config, stripeKey: 'sk_test_preview', backendOrigin: 'https://axi-1.onrender.com',
+  smtp: { host: 'smtp.example.com', user: 'test', pass: 'fixture', from: 'test@example.com', port: 465, secure: true }
+};
+
+async function registerPreview(preview) {
+  let payload;
+  const response = await handleP24Register(request(order, preview.backendOrigin), preview, async (url, options) => {
+    assert.equal(url, P24_SANDBOX_API + '/transaction/register');
+    payload = JSON.parse(options.body);
+    return Response.json({ data: { token: 'PreviewFixture123' } });
+  });
+  const result = await response.json();
+  assert.equal(result.url, P24_SANDBOX_GATEWAY + 'PreviewFixture123');
+  assert.equal(result.checkoutVersion, 'p24-sandbox-v1');
+  const { sessionId, amount, merchantId, posId, currency } = payload;
+  assert.match(sessionId, /^axiv2\./);
+  assert.equal(payload.urlStatus, preview.backendOrigin + '/preview/p24/notification');
+  assert.equal(payload.urlReturn, preview.backendOrigin + '/preview/success?sessionId=' + sessionId);
+  const data = { merchantId, posId, sessionId, amount, originAmount: amount, currency, orderId: 45678, methodId: 1, statement: 'TEST' };
+  const sign = p24Sign({ ...data, crc: preview.p24.crc });
+  return {
+    data,
+    notify: (signature = sign) => new Request(payload.urlStatus, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, sign: signature })
+    }),
+    status: () => new Request(preview.backendOrigin + '/preview/p24/status?sessionId=' + sessionId)
+  };
+}
+
+test('V2 sends a single confirmation with terms only after verified P24 payment', async () => {
+  const sent = [];
+  const delivered = Promise.withResolvers();
+  const preview = previewPaymentConfig(previewSettings, async (message, terms) => {
+    sent.push({ message, terms });
+    delivered.resolve();
+  });
+  const { notify, status } = await registerPreview(preview);
+  assert.equal(sent.length, 0);
+  const verify = async (url, options) => {
+    assert.equal(url, P24_SANDBOX_API + '/transaction/verify');
+    assert.equal(options.method, 'PUT');
+    return Response.json({ data: { status: 'success' } });
+  };
+  assert.equal((await handleP24Notification(notify('bad'), preview, verify)).status, 400);
+  assert.equal((await handleP24Notification(notify(), config, verify)).status, 400);
+  assert.equal((await handleP24Notification(notify(), preview, async () => Response.json({ data: { status: 'failed' } }))).status, 502);
+  assert.equal(sent.length, 0);
+  const responses = await Promise.all([1, 2].map(() => handleP24Notification(notify(), preview, verify)));
+  assert.deepEqual(responses.map(r => r.status), [200, 200]);
+  await delivered.promise;
+  await new Promise(setImmediate);
+  assert.equal((await handleP24Notification(notify(), preview, verify)).status, 200);
+  assert.deepEqual(await (await handleP24Status(status(), preview, verify)).json(), { status: 'paid', verified: true, mailStatus: 'sent' });
+  assert.equal(sent.length, 1);
+  const [{ message, terms }] = sent;
+  assert.equal(message.to, order.email);
+  assert.match(message.subject, /^\[TEST\]/);
+  assert.ok(message.subject.includes(orderId));
+  assert.match(message.text, /134,49 zł/);
+  assert.match(message.html, /TEST Przelewy24/);
+  assert.match(message.html, /CO DALEJ/);
+  assert.match(message.text, /masz 3 dni na akceptację/);
+  assert.equal(terms, readFileSync('regulamin-2026-11-26.html', 'utf8'));
+});
+
+test('V2 return page requires server verification and shares delivery state with webhook', async () => {
+  let sends = 0;
+  const preview = previewPaymentConfig(previewSettings);
+  preview.sendPreviewMail = async () => { sends++; };
+  const { data, notify, status } = await registerPreview(preview);
+  const gateway = (state, amount) => async url => url.endsWith('/verify')
+    ? Response.json({ data: { status: 'success' } }) : Response.json({ data: { ...data, status: state, amount } });
+  for (const [state, amount] of [[0, data.amount], [3, data.amount], [2, data.amount - 1]]) {
+    assert.equal((await (await handleP24Status(status(), preview, gateway(state, amount))).json()).verified, false);
+    assert.equal(sends, 0);
+  }
+  assert.equal((await (await handleP24Status(status(), preview, gateway(2, data.amount))).json()).verified, true);
+  await handleP24Notification(notify(), preview, gateway(2, data.amount));
+  assert.equal(sends, 1);
+});
+
+test('V2 rejects live configuration and reports missing SMTP separately from payment', async () => {
+  assert.equal(previewPaymentConfig({ ...previewSettings, stripeKey: 'sk_live_fixture' }), null);
+  const preview = previewPaymentConfig({ ...previewSettings, smtp: {} });
+  assert.equal(preview.sendPreviewMail, null);
+  const { notify, status } = await registerPreview(preview);
+  const verify = async () => Response.json({ data: { status: 'success' } });
+  assert.equal((await handleP24Notification(notify(), preview, verify)).status, 200);
+  assert.deepEqual(await (await handleP24Status(status(), preview, verify)).json(), { status: 'paid', verified: true, mailStatus: 'unavailable' });
 });

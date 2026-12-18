@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { handleCheckout } from './checkout.mjs';
 import { handleStripeWebhook } from './order-confirmation.mjs';
-import { isTestKey, previewResponse } from './preview.mjs';
+import { previewPaymentConfig, previewResponse } from './preview.mjs';
 import { P24_PRODUCTION_API, P24_PRODUCTION_GATEWAY, handleP24TestAccess, handleP24Register, handleP24Notification, handleP24Status, p24ReturnLocation } from './p24-sandbox.mjs';
 import { PRICING_VERSION } from '../pricing.mjs';
 
@@ -52,6 +52,12 @@ async function readRawRequest(req, limit = 1_000_000) {
 const previewOrigin = process.env.RENDER_EXTERNAL_URL || 'https://axi-checkout.onrender.com';
 if (new URL(previewOrigin).origin !== previewOrigin || !previewOrigin.startsWith('https://')) throw new Error('Invalid preview origin.');
 config.backendOrigin = previewOrigin;
+const previewConfig = previewPaymentConfig(config);
+const previewPayments = new Map([
+  ['/preview/checkout-session', handleP24Register],
+  ['/preview/p24/notification', handleP24Notification],
+  ['/preview/p24/status', handleP24Status]
+]);
 const p24LiveConfig = {
   ...config,
   p24: config.p24Live,
@@ -92,7 +98,8 @@ const server = createServer(async (req, res) => {
     const confirmationConfigured = Boolean(config.stripeKey && config.webhookSecret && config.smtp.host && config.smtp.user && config.smtp.pass && config.smtp.from && config.smtp.secure);
     const p24SandboxConfigured = Number.isSafeInteger(config.p24.merchantId) && config.p24.merchantId > 0 && Number.isSafeInteger(config.p24.posId) && config.p24.posId > 0 && Boolean(config.p24.apiKey && config.p24.crc);
     const p24LiveConfigured = Number.isSafeInteger(config.p24Live.merchantId) && config.p24Live.merchantId > 0 && Number.isSafeInteger(config.p24Live.posId) && config.p24Live.posId > 0 && Boolean(config.p24Live.apiKey && config.p24Live.crc);
-    res.end(JSON.stringify({ ok: true, paymentProvider: 'przelewy24', checkoutConfigured: p24LiveConfigured, confirmationConfigured, p24SandboxConfigured, p24LiveConfigured, pricingVersion: PRICING_VERSION, revision: process.env.RENDER_GIT_COMMIT || null }));
+    const p24PreviewMailConfigured = Boolean(p24SandboxConfigured && previewConfig?.sendPreviewMail);
+    res.end(JSON.stringify({ ok: true, p24PreviewMailConfigured, paymentProvider: 'przelewy24', checkoutConfigured: p24LiveConfigured, confirmationConfigured, p24SandboxConfigured, p24LiveConfigured, pricingVersion: PRICING_VERSION, revision: process.env.RENDER_GIT_COMMIT || null }));
     return;
   }
   if (pathname === '/p24-test/return' && req.method === 'GET') {
@@ -195,9 +202,9 @@ const server = createServer(async (req, res) => {
     }
     return;
   }
-  const previewCheckout = pathname === '/preview/checkout-session';
+  const previewPayment = previewPayments.get(pathname);
   if (pathname === '/preview' || pathname.startsWith('/preview/')) {
-    if (!previewCheckout) {
+    if (!previewPayment) {
       try {
         const response = await previewResponse(pathname, req.method, config);
         res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -208,11 +215,11 @@ const server = createServer(async (req, res) => {
       }
       return;
     }
-    if (!isTestKey(config.stripeKey)) { res.writeHead(404); res.end(); return; }
+    if (!previewConfig) { res.writeHead(404); res.end(); return; }
   }
-  if (pathname !== '/checkout-session' && !previewCheckout) { res.writeHead(404); res.end(); return; }
+  if (pathname !== '/checkout-session' && !previewPayment) { res.writeHead(404); res.end(); return; }
   if (Date.now() - windowStarted >= 60000) { windowStarted = Date.now(); requestsInWindow = 0; }
-  if (req.method === 'POST' && ++requestsInWindow > 120) {
+  if (req.method === 'POST' && previewPayment !== handleP24Notification && ++requestsInWindow > 120) {
     res.writeHead(429, { 'Retry-After': '60' }); res.end(); return;
   }
   try {
@@ -221,8 +228,8 @@ const server = createServer(async (req, res) => {
       options.body = Readable.toWeb(req);
       options.duplex = 'half';
     }
-    const checkoutConfig = previewCheckout ? { ...config, preview: true, siteOrigin: previewOrigin, allowedOrigins: [previewOrigin] } : config;
-    const response = await handleCheckout(new Request('https://axi-api.invalid/checkout-session', options), checkoutConfig);
+    const request = new Request('https://axi-api.invalid' + req.url, options);
+    const response = previewPayment ? await previewPayment(request, previewConfig) : await handleCheckout(request, config);
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(await response.text());
   } catch {

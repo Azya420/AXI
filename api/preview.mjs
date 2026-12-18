@@ -1,6 +1,25 @@
+import { smtpConfigured, sendPreviewConfirmation } from './order-confirmation.mjs';
 import { readFile, readdir } from 'node:fs/promises';
 
 export const isTestKey = key => typeof key === 'string' && /^(?:rk|sk)_test_/.test(key);
+
+export function previewPaymentConfig(config, sendMail) {
+  if (!isTestKey(config.stripeKey)) return null;
+  return {
+    siteOrigin: config.backendOrigin,
+    backendOrigin: config.backendOrigin,
+    allowedOrigins: [config.backendOrigin],
+    p24: config.p24,
+    stripeKey: config.stripeKey,
+    reportP24Error: config.reportP24Error,
+    p24SessionPrefix: 'axiv2',
+    p24EnablePromotions: true,
+    p24ReturnPath: '/preview/success',
+    p24NotificationPath: '/preview/p24/notification',
+    sendPreviewMail: smtpConfigured(config.smtp)
+      ? details => sendPreviewConfirmation(details, config.smtp, sendMail) : null
+  };
+}
 
 const PREVIEW_ASSET_VERSION = process.env.RENDER_GIT_COMMIT
   ? process.env.RENDER_GIT_COMMIT.slice(0, 12)
@@ -88,7 +107,37 @@ export async function previewResponse(pathname, method, config) {
 <body style="margin:0;padding:10vh 8%;background:#141922;color:#f2f2ed;font:18px/1.7 sans-serif">
 <h1>Powrót z płatności testowej</h1><p>To był test — nie pobrano prawdziwych pieniędzy i nie rozpoczynamy realizacji figurki.</p>
 <p>Podgląd nie wysyła zgłoszeń ani zdjęć do Basin.</p>
-<p>Sama ta strona nie potwierdza zapłaty. Wynik testu można zweryfikować w piaskownicy Stripe.</p>
+<p role="status" id="payment">Sprawdzamy wynik płatności w Przelewy24…</p>
+<script>
+const session = new URLSearchParams(location.search).get('sessionId');
+const payment = document.getElementById('payment');
+let verified = false;
+async function check(attempt) {
+  if (!session) { payment.textContent = 'Brakuje identyfikatora płatności.'; return; }
+  try {
+    const response = await fetch('/preview/p24/status?sessionId=' + encodeURIComponent(session), {cache:'no-store'});
+    const result = await response.json();
+    if (response.ok && result.verified && result.status === 'paid') {
+      verified = true;
+      const messages = {
+        sent: 'Serwer pocztowy przyjął e-mail z potwierdzeniem.',
+        pending: 'Wysyłamy e-mail z potwierdzeniem…',
+        failed: 'Nie udało się wysłać e-maila z potwierdzeniem.',
+        unavailable: 'Wysyłka e-maila dla tej sesji jest niedostępna.'
+      };
+      payment.textContent = 'Przelewy24 potwierdziły płatność testową. ' + messages[result.mailStatus];
+      if (result.mailStatus !== 'pending') return;
+    } else if (result.status === 'returned') {
+      payment.textContent = 'Płatność testowa została zwrócona.';
+      return;
+    }
+  } catch { /* Retry temporary connection errors. */ }
+  if (attempt < 50) setTimeout(() => check(attempt + 1), 2500);
+  else payment.textContent = verified ? 'Płatność potwierdzona. Odśwież stronę, aby sprawdzić wysyłkę e-maila.'
+    : 'Brak potwierdzenia płatności. Odśwież stronę, aby sprawdzić ponownie.';
+}
+check(1);
+</script>
 <a href="/preview/#zamow" style="color:#ffd881">Wróć do formularza testowego</a></body></html>`, 'text/html');
   }
   return new Response('Nie znaleziono.', { status: 404, headers });

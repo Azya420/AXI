@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import tls from 'node:tls';
+import { readFile } from 'node:fs/promises';
 import { getDeliveryOption, getItemSubtotal } from '../pricing.mjs';
 import { TERMS_VERSION } from './checkout.mjs';
 
@@ -113,19 +114,53 @@ export function buildOrderEmail(session) {
   if (!orderId || !delivery || !Number.isInteger(shippingAmount) || shippingAmount !== delivery.amount || !Number.isInteger(total) || total < shippingAmount) throw new Error('Invalid order totals');
   const figurinesTotal = total - shippingAmount;
   const amounts = projectAmounts(session, items, figurinesTotal);
-  const customerName = metadata.customer_name || 'Kliencie';
-  const firstName = customerName.trim().split(/\s+/)[0] || 'Kliencie';
-  const destinationLabel = metadata.shipping_method === 'locker' ? 'Paczkomat' : 'Adres';
-  const destination = metadata.delivery_destination;
-  const email = session.customer_details?.email || session.customer_email;
-  if (!email || !destination || !Number.isSafeInteger(session.created)) throw new Error('Missing confirmation data');
+  return renderConfirmation({
+    orderId, items, amounts, shippingAmount, total, created: session.created,
+    deliveryMethod: metadata.shipping_method, destination: metadata.delivery_destination,
+    email: session.customer_details?.email || session.customer_email, customerName: metadata.customer_name
+  });
+}
+
+export function smtpConfigured(smtp) {
+  return Boolean(smtp?.host && smtp.user && smtp.pass && smtp.from && smtp.secure === true &&
+    Number.isInteger(smtp.port) && smtp.port > 0 && smtp.port <= 65535);
+}
+
+export async function sendPreviewConfirmation({ order, total, shippingAmount, created }, smtp, send = sendSmtpMail) {
+  if (!smtpConfigured(smtp)) throw new Error('SMTP not configured');
+  const prices = order.items.map(item => getItemSubtotal(item.size, item.copies, order.items.length));
+  if (!Number.isSafeInteger(shippingAmount) || shippingAmount < 0 ||
+      shippingAmount > getDeliveryOption(order.deliveryMethod).amount ||
+      !Number.isSafeInteger(total) || total < shippingAmount ||
+      total > shippingAmount + prices.reduce((a, b) => a + b, 0)) throw new Error('Invalid preview totals');
+  const message = renderConfirmation({
+    orderId: order.orderId, email: order.email, customerName: order.customerName,
+    deliveryMethod: order.deliveryMethod, destination: order.deliveryDestination,
+    items: order.items.map(item => ({ ...item, description: item.description || 'Brak opisu' })),
+    total, shippingAmount, created, amounts: allocateAmounts(prices, total - shippingAmount)
+  });
+  const notice = 'TEST Przelewy24 — bez pobrania pieniędzy i bez realizacji zamówienia.';
+  message.subject = '[TEST] ' + message.subject;
+  message.text = notice + '\n\n' + message.text;
+  message.html = message.html.replace('<p>Cześć ', '<p><strong>' + notice + '</strong></p><p>Cześć ');
+  const terms = await readFile(new URL('../regulamin-' + TERMS_VERSION + '.html', import.meta.url), 'utf8');
+  if (!terms || Buffer.byteLength(terms) > MAX_TERMS_BYTES) throw new Error('Invalid terms attachment');
+  await send(message, terms, smtp);
+}
+
+function renderConfirmation({ orderId, items, amounts, shippingAmount, total, created, deliveryMethod, destination, email, customerName }) {
+  if (!email || !destination || !Number.isSafeInteger(created)) throw new Error('Missing confirmation data');
+  const delivery = getDeliveryOption(deliveryMethod);
+  const figurinesTotal = total - shippingAmount;
+  const firstName = customerName?.trim().split(/\s+/)[0] || 'Kliencie';
+  const destinationLabel = deliveryMethod === 'locker' ? 'Paczkomat' : 'Adres';
 
   const projectsText = items.map((item, index) => [
     'Projekt ' + (index + 1),
     'Nazwa/opis: ' + item.description,
     'Wysokość figurki: ' + item.size + ' mm',
     'Podstawka: ' + baseDescription(item),
-    ...(item.charactersPerBase === null ? [] : ['Liczba postaci na podstawce: ' + item.charactersPerBase]),
+    ...(item.charactersPerBase == null ? [] : ['Liczba postaci na podstawce: ' + item.charactersPerBase]),
     'Pomiar wysokości: ' + measurementDescription(item.measurementPoint),
     'Liczba identycznych wydruków: ' + item.copies,
     'Cena: ' + money(amounts[index])
@@ -135,7 +170,7 @@ export function buildOrderEmail(session) {
 dziękujemy za złożenie i opłacenie zamówienia w AXI3D. Poniżej znajdziesz jego podsumowanie.
 
 ZAMÓWIENIE #${orderId}
-Data zawarcia umowy: ${orderDate(session.created)}
+Data zawarcia umowy: ${orderDate(created)}
 
 TWOJE PROJEKTY
 
@@ -173,7 +208,7 @@ AXI3D`;
     <p style="margin:4px 0"><strong>Nazwa/opis:</strong> ${escapeHtml(item.description)}</p>
     <p style="margin:4px 0"><strong>Wysokość figurki:</strong> ${item.size} mm</p>
     <p style="margin:4px 0"><strong>Podstawka:</strong> ${escapeHtml(baseDescription(item))}</p>
-    ${item.charactersPerBase === null ? '' : '<p style="margin:4px 0"><strong>Liczba postaci na podstawce:</strong> ' + item.charactersPerBase + '</p>'}
+    ${item.charactersPerBase == null ? '' : '<p style="margin:4px 0"><strong>Liczba postaci na podstawce:</strong> ' + item.charactersPerBase + '</p>'}
     <p style="margin:4px 0"><strong>Pomiar wysokości:</strong> ${escapeHtml(measurementDescription(item.measurementPoint))}</p>
     <p style="margin:4px 0"><strong>Liczba identycznych wydruków:</strong> ${item.copies}</p>
     <p style="margin:4px 0"><strong>Cena:</strong> ${escapeHtml(money(amounts[index]))}</p>
@@ -185,7 +220,7 @@ AXI3D`;
     <p>Cześć ${escapeHtml(firstName)},</p>
     <p>dziękujemy za złożenie i opłacenie zamówienia w AXI3D. Poniżej znajdziesz jego podsumowanie.</p>
     ${sectionTitle('ZAMÓWIENIE #' + escapeHtml(orderId))}
-    <p><strong>Data zawarcia umowy:</strong> ${escapeHtml(orderDate(session.created))}</p>
+    <p><strong>Data zawarcia umowy:</strong> ${escapeHtml(orderDate(created))}</p>
     ${sectionTitle('TWOJE PROJEKTY')}${projectsHtml}
     ${sectionTitle('DOSTAWA')}
     <p><strong>Sposób dostawy:</strong> ${escapeHtml(delivery.displayName)}<br><strong>${destinationLabel}:</strong> ${escapeHtml(destination)}<br><strong>Koszt dostawy:</strong> ${escapeHtml(money(shippingAmount))}</p>
@@ -293,7 +328,8 @@ export async function sendSmtpMail(message, attachment, smtp) {
     socket.write(mime + '\r\n.\r\n');
     const sent = await responses.next();
     if (sent.code !== 250) throw new Error('SMTP rejected message: ' + sent.code);
-    await expect('QUIT', 221);
+    // DATA was accepted. A failed QUIT must not trigger another send.
+    socket.write('QUIT\r\n');
   } finally {
     socket.end();
   }

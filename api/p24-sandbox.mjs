@@ -1,9 +1,9 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { validateOrder } from './checkout.mjs';
 import { PRICING_VERSION, AUTOMATIC_DISCOUNT_PERCENT, BULK_MIN_FIGURINES, getPrice, getItemSubtotal, getDeliveryOption } from '../pricing.mjs';
 
 const MAX_BODY_BYTES = 8192;
-const SESSION_ID = /^(axitest|axip24)\.([0-9a-f-]{36})\.(\d{2,9})\.([0-9a-f]{24})$/i;
+const SESSION_ID = /^(axitest|axip24|axiv2)\.([0-9a-f-]{36})\.(\d{1,9})\.([0-9a-f]{24})$/i;
 const verifiedSessions = new Map();
 
 export const P24_SANDBOX_API = 'https://sandbox.przelewy24.pl/api/v1';
@@ -54,7 +54,7 @@ function sessionSignature(prefix, orderId, amount, crc) {
 }
 
 export function createP24SessionId(orderId, amount, crc, prefix = 'axitest') {
-  if (!['axitest', 'axip24'].includes(prefix)) throw new Error('Invalid P24 session prefix');
+  if (!['axitest', 'axip24', 'axiv2'].includes(prefix)) throw new Error('Invalid P24 session prefix');
   return prefix + '.' + orderId + '.' + amount + '.' + sessionSignature(prefix, orderId, amount, crc);
 }
 
@@ -67,6 +67,32 @@ export function parseP24SessionId(sessionId, crc) {
   const actual = Buffer.from(match[4].toLowerCase());
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   return { orderId: match[2], amount };
+}
+
+function sessionForConfig(id, config) {
+  if (typeof id !== 'string') return null;
+  const parsed = parseP24SessionId(id, config.p24.crc);
+  return parsed && id.startsWith((config.p24SessionPrefix || 'axitest') + '.') ? parsed : null;
+}
+
+// Only verified preview transactions can queue mail. Claim the session synchronously
+// so concurrent notifications and return-page verification share a single delivery.
+function queuePreviewMail(state, config) {
+  if (!state?.preview || !state.verified || state.mailStatus || !config.sendPreviewMail) return;
+  state.mailStatus = 'pending';
+  async function deliver(attempt) {
+    try {
+      await config.sendPreviewMail({ order: state.order, ...state.preview });
+      state.mailStatus = 'sent';
+      delete state.order;
+    } catch (error) {
+      config.reportP24Error?.({ event: 'p24_preview_mail_failed', attempt,
+        code: ['ETIMEDOUT', 'ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH'].includes(error.code) ? error.code : 'smtp_error' });
+      if (attempt < 3) setTimeout(() => deliver(attempt + 1), attempt * 15000).unref();
+      else state.mailStatus = 'failed';
+    }
+  }
+  void deliver(1);
 }
 
 function promotionError(message, status = 400, code = 'invalid_promotion_code') {
@@ -226,6 +252,8 @@ export async function handleP24Register(request, config, p24Fetch = fetch) {
   try { order = validateOrder(body); }
   catch { return json(400, { error: 'Sprawdź dane formularza przed przejściem do płatności.' }, headers); }
   if (order.email.length > 50) return json(400, { error: 'Adres e-mail może mieć maksymalnie 50 znaków.' }, headers);
+  const preview = config.p24SessionPrefix === 'axiv2';
+  if (preview && /[<>\x00-\x1f\x7f]/.test(order.email)) return json(400, { error: 'Nieprawidłowy e-mail.' }, headers);
   if (config.p24EnablePromotions !== true && order.promotionCode) return json(400, { error: 'Kody promocyjne nie są obsługiwane na testowej stronie Przelewy24.' }, headers);
 
   const subtotal = order.items.reduce((sum, item) => sum + getItemSubtotal(item.size, item.copies, order.items.length), 0);
@@ -246,7 +274,7 @@ export async function handleP24Register(request, config, p24Fetch = fetch) {
   }, headers);
   const regularSubtotal = order.items.reduce((sum, item) => sum + getPrice(item.size).regularAmount + (item.copies - 1) * getPrice(item.size).additionalCopyAmount, 0);
   const saleSubtotal = order.items.reduce((sum, item) => sum + getPrice(item.size).saleAmount + (item.copies - 1) * getPrice(item.size).additionalCopyAmount, 0);
-  const sessionId = createP24SessionId(order.orderId, amount, config.p24.crc, config.p24SessionPrefix || 'axitest');
+  const sessionId = createP24SessionId(preview ? randomUUID() : order.orderId, amount, config.p24.crc, config.p24SessionPrefix || 'axitest');
   const returnUrl = config.backendOrigin + (config.p24ReturnPath || '/p24-test/return') + '?sessionId=' + encodeURIComponent(sessionId);
   const statusUrl = config.backendOrigin + (config.p24NotificationPath || '/p24-test/notification');
   const currency = 'PLN';
@@ -283,7 +311,12 @@ export async function handleP24Register(request, config, p24Fetch = fetch) {
       config.reportP24Error?.({ event: 'p24_register_rejected', status: response.status });
       return json(502, { error: 'Przelewy24 nie przyjęło transakcji. Spróbuj ponownie za chwilę.' }, headers);
     }
-    verifiedSessions.set(sessionId, { verified: false, order, updatedAt: Date.now() });
+    const state = { verified: false, order, updatedAt: Date.now() };
+    if (preview) {
+      state.preview = { total: amount, shippingAmount: promotion.shippingAmount, created: Math.floor(Date.now() / 1000) };
+      setTimeout(() => verifiedSessions.delete(sessionId), 24 * 3600 * 1000).unref();
+    }
+    verifiedSessions.set(sessionId, state);
     return json(200, {
       url: gatewayBase(config) + token,
       checkoutVersion: config.p24CheckoutVersion || 'p24-sandbox-v1',
@@ -316,7 +349,7 @@ export async function handleP24Notification(request, config, p24Fetch = fetch) {
   try { notification = await readJsonBody(request); }
   catch (error) { return json(error.status || 400, { error: error.message }); }
 
-  const parsed = parseP24SessionId(notification.sessionId, config.p24.crc);
+  const parsed = sessionForConfig(notification.sessionId, config);
   const fieldsValid = parsed && notification.merchantId === config.p24.merchantId &&
     notification.posId === config.p24.posId && notification.amount === parsed.amount &&
     notification.originAmount === parsed.amount && notification.currency === 'PLN' &&
@@ -339,6 +372,8 @@ export async function handleP24Notification(request, config, p24Fetch = fetch) {
   const received = Buffer.from(typeof notification.sign === 'string' ? notification.sign.toLowerCase() : '');
   if (expected.length !== received.length || !timingSafeEqual(expected, received)) return json(400, { error: 'Nieprawidłowy podpis notyfikacji.' });
 
+  const prior = verifiedSessions.get(notification.sessionId);
+  if (prior?.preview && prior.verified && prior.orderId === notification.orderId) return json(200, { ok: true });
   const verifyPayload = {
     merchantId: config.p24.merchantId,
     posId: config.p24.posId,
@@ -367,7 +402,9 @@ export async function handleP24Notification(request, config, p24Fetch = fetch) {
       return json(502, { error: 'Weryfikacja transakcji nie powiodła się.' });
     }
     const current = verifiedSessions.get(notification.sessionId) || {};
-    verifiedSessions.set(notification.sessionId, { ...current, verified: true, orderId: notification.orderId, updatedAt: Date.now() });
+    Object.assign(current, { verified: true, orderId: notification.orderId, updatedAt: Date.now() });
+    verifiedSessions.set(notification.sessionId, current);
+    queuePreviewMail(current, config);
     try { await deactivateSingleUsePromotion(current.order, config, p24Fetch); }
     catch { config.reportP24Error?.({ event: 'p24_promotion_deactivation_failed' }); }
     try { await config.onP24Verified?.({ notification, parsed, order: current.order, p24Fetch }); }
@@ -380,13 +417,20 @@ export async function handleP24Notification(request, config, p24Fetch = fetch) {
 }
 
 export async function handleP24Status(request, config, p24Fetch = fetch) {
-  const headers = corsHeaders(request, config, 'GET, OPTIONS');
+  const preview = config.p24SessionPrefix === 'axiv2';
+  const headers = preview && request.method === 'GET' && !request.headers.has('Origin')
+    ? {} : corsHeaders(request, config, 'GET, OPTIONS');
   if (!headers) return json(403, { error: 'Niedozwolone źródło zapytania.' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'GET') return json(405, { error: 'Niedozwolona metoda.' }, headers);
   if (!configured(config)) return json(503, { error: 'Przelewy24 nie jest skonfigurowane dla wybranego środowiska.' }, headers);
   const sessionId = new URL(request.url).searchParams.get('sessionId') || '';
-  if (!parseP24SessionId(sessionId, config.p24.crc)) return json(400, { error: 'Nieprawidłowy identyfikator transakcji.' }, headers);
+  const parsed = sessionForConfig(sessionId, config);
+  if (!parsed) return json(400, { error: 'Nieprawidłowy identyfikator transakcji.' }, headers);
+  const known = verifiedSessions.get(sessionId);
+  if (preview && known?.verified) return json(200, {
+    status: 'paid', verified: true, mailStatus: known.mailStatus || 'unavailable'
+  }, headers);
   try {
     const response = await p24Fetch(apiBase(config) + '/transaction/by/sessionId/' + encodeURIComponent(sessionId), {
       headers: { Authorization: auth(config) }, signal: AbortSignal.timeout(15000)
@@ -397,7 +441,7 @@ export async function handleP24Status(request, config, p24Fetch = fetch) {
     const labels = { 0: 'pending', 1: 'advance', 2: 'paid', 3: 'returned' };
     let stored = verifiedSessions.get(sessionId);
     if (status === 2 && stored?.verified !== true && Number.isSafeInteger(result.data.orderId) && result.data.orderId > 0 &&
-        result.data.amount === parseP24SessionId(sessionId, config.p24.crc)?.amount && result.data.currency === 'PLN') {
+        result.data.amount === parsed.amount && result.data.currency === 'PLN') {
       const recoveryPayload = {
         merchantId: config.p24.merchantId,
         posId: config.p24.posId,
@@ -416,8 +460,14 @@ export async function handleP24Status(request, config, p24Fetch = fetch) {
         });
         const recoveryResult = await p24Json(recoveryResponse);
         if (recoveryResponse.ok && recoveryResult?.data?.status === 'success') {
-          stored = { ...(stored || {}), verified: true, orderId: result.data.orderId, updatedAt: Date.now() };
+          stored = verifiedSessions.get(sessionId) || {};
+          Object.assign(stored, { verified: true, orderId: result.data.orderId, updatedAt: Date.now() });
           verifiedSessions.set(sessionId, stored);
+          queuePreviewMail(stored, config);
+          if (preview) {
+            try { await deactivateSingleUsePromotion(stored.order, config, p24Fetch); }
+            catch { config.reportP24Error?.({ event: 'p24_promotion_deactivation_failed' }); }
+          }
         }
       } catch {
         config.reportP24Error?.({ event: 'p24_status_recovery_failed' });
@@ -430,6 +480,7 @@ export async function handleP24Status(request, config, p24Fetch = fetch) {
       amount: result.data.amount,
       currency: result.data.currency
     };
+    if (preview) body.mailStatus = stored?.mailStatus || 'unavailable';
     if (config.p24IncludeOrderData === true) Object.assign(body, {
       transactionId: Number.isSafeInteger(result.data.orderId) ? 'p24-' + result.data.orderId : sessionId,
       orderId: parseP24SessionId(sessionId, config.p24.crc)?.orderId || null,
