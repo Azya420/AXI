@@ -322,16 +322,15 @@ export function initOrderForm(win) {
     byId('discount-step-2').classList.toggle('active', progress >= 2);
     byId('discount-step-3').classList.toggle('active', progress >= 3);
   }
-  function closeMeasurementGuide() {
-    list.querySelector('.measurement-tip button[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+  function closeExampleGuide() {
+    list.querySelector('.example-tip button[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
   }
-  function initMeasurementGuide(card) {
-    const tip = card.querySelector('.measurement-tip');
+  function initExampleGuide(tip) {
     const button = tip.querySelector('button');
     const guide = tip.querySelector('[role="tooltip"]');
     button.setAttribute('aria-describedby', guide.id);
     function show() {
-      closeMeasurementGuide();
+      closeExampleGuide();
       const rect = button.getBoundingClientRect();
       const top = (doc.querySelector('header')?.getBoundingClientRect().bottom || 0) + 10;
       const bottom = doc.documentElement.clientHeight - 10;
@@ -352,25 +351,25 @@ export function initOrderForm(win) {
       guide.style.left = (Math.max(edge, Math.min(center, doc.documentElement.clientWidth - edge)) - rect.left) + 'px';
     }
     tip.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') show(); });
-    tip.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') closeMeasurementGuide(); });
+    tip.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') closeExampleGuide(); });
     button.addEventListener('focus', () => { if (button.matches(':focus-visible')) show(); });
-    button.addEventListener('blur', closeMeasurementGuide);
+    button.addEventListener('blur', closeExampleGuide);
     button.addEventListener('click', () => {
-      if (button.getAttribute('aria-expanded') === 'true') closeMeasurementGuide();
+      if (button.getAttribute('aria-expanded') === 'true') closeExampleGuide();
       else show();
     });
   }
-  initMeasurementGuide(list.firstElementChild);
+  list.firstElementChild.querySelectorAll('.example-tip').forEach(initExampleGuide);
   doc.addEventListener('pointerdown', event => {
-    if (!event.target.closest('.measurement-tip')) closeMeasurementGuide();
+    if (!event.target.closest('.example-tip')) closeExampleGuide();
   });
-  doc.addEventListener('keydown', event => { if (event.key === 'Escape') closeMeasurementGuide(); });
+  doc.addEventListener('keydown', event => { if (event.key === 'Escape') closeExampleGuide(); });
   addBtn.addEventListener('click', () => {
     if (busy || completed || cards().length >= MAX_FIGURINES) return;
     const card = template.cloneNode(true);
     const suffix = '-figurine-' + (++nextId);
     card.querySelectorAll('[id]').forEach(el => { el.id += suffix; });
-    initMeasurementGuide(card);
+    card.querySelectorAll('.example-tip').forEach(initExampleGuide);
     card.querySelectorAll('label[for]').forEach(el => { el.htmlFor += suffix; });
     card.querySelectorAll('input, textarea, select').forEach(el => {
       if (el.type === 'checkbox') el.checked = false;

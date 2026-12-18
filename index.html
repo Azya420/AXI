@@ -1005,27 +1005,35 @@
     line-height:1.4;
   }
   .info-tip:hover .info-tip-text, .info-tip:focus-visible .info-tip-text{ display:block; }
-  .measurement-tip{ position:relative; display:inline-flex; }
-  .measurement-tip button{ background:transparent; padding:0; }
-  .measurement-tip button::before{ content:''; position:absolute; inset:-5px; }
-  .measurement-tip .info-tip-text{
+  .example-tip{ position:relative; display:inline-flex; }
+  .example-tip button{ background:transparent; padding:0; }
+  .example-tip button::before{ content:''; position:absolute; inset:-5px; }
+  .example-tip .info-tip-text{
     width:min(848px,calc(100vw - 32px)); padding:14px;
     grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;
     text-align:center; font-weight:500; color:var(--ink);
   }
-  .measurement-tip button[aria-expanded="true"] + .info-tip-text{ display:grid; }
-  .measurement-tip .info-tip-text::before{ content:''; position:absolute; inset:-10px 0; }
-  .measurement-example{ text-wrap:balance; }
-  .measurement-tip img{
+  .example-tip button[aria-expanded="true"] + .info-tip-text{ display:grid; }
+  .example-tip .info-tip-text::before{ content:''; position:absolute; inset:-10px 0; }
+  .example-tip .info-tip-text > span{ text-wrap:balance; }
+  .base-tip .info-tip-text{
+    width:min(640px,calc(100vw - 32px)); grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .example-tip img{
     display:block; width:100%; height:min(244px,var(--image-room,32vh));
     object-fit:contain; margin-bottom:8px;
   }
   @media (max-width:680px){
-    .measurement-tip .info-tip-text{
+    .example-tip .info-tip-text{
       width:min(420px,calc(100vw - 24px)); grid-template-columns:repeat(2,minmax(0,1fr));
       gap:14px 8px; padding:12px 8px; font-size:.72rem;
     }
-    .measurement-tip img{ height:min(174px,var(--image-room,23vh)); }
+    .base-tip .info-tip-text{
+      width:min(480px,calc(100vw - 24px)); grid-template-columns:repeat(3,minmax(0,1fr));
+      font-size:clamp(.65rem,3vw,.72rem);
+    }
+    .example-tip img{ height:min(174px,var(--image-room,23vh)); }
+    .base-tip img{ height:min(40vw,174px,var(--image-room,23vh)); }
   }
   .size-info-tip .info-tip-text{ width:min(680px,calc(100vw - 32px)); padding:12px; }
   .size-tip-content{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
@@ -3052,7 +3060,26 @@
               <summary>Ustawienia zaawansowane</summary>
               <div class="advanced-settings-body">
                 <section class="advanced-settings-section" aria-label="Ustawienia podstawki">
-                  <h4 class="advanced-settings-title">Podstawka</h4>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <h4 class="advanced-settings-title">Podstawka</h4>
+                    <span class="example-tip base-tip">
+                      <button class="info-tip" type="button" aria-expanded="false" aria-label="Rodzaje podstawek" aria-describedby="base-guide">i</button>
+                      <span class="info-tip-text" id="base-guide" role="tooltip">
+                        <span>
+                          <img src="Bez Podstawki.png" alt="" loading="lazy">
+                          Bez podstawki
+                        </span>
+                        <span>
+                          <img src="Standardowa Podstawka.png" alt="" loading="lazy">
+                          Podstawowa
+                        </span>
+                        <span>
+                          <img src="Podstawka Aranżowana.png" alt="" loading="lazy">
+                          Aranżowana
+                        </span>
+                      </span>
+                    </span>
+                  </div>
                   <div class="advanced-choice">
                     <span data-field="base-display" aria-hidden="true"></span>
                     <select id="base-style" data-field="base-style" aria-label="Rodzaj podstawki">
@@ -3083,7 +3110,7 @@
                   <div>
                     <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
                       <label for="measurement-point" style="margin-bottom:0;">Wysokość postaci mierzona</label>
-                      <span class="measurement-tip">
+                      <span class="example-tip measurement-tip">
                         <button class="info-tip" type="button" aria-expanded="false" aria-label="Sposób pomiaru wysokości postaci" aria-describedby="measurement-guide">i</button>
                         <span class="info-tip-text" id="measurement-guide" role="tooltip">
                           <span class="measurement-example">
@@ -3223,7 +3250,7 @@
   </div>
 
   <script src="checkout-config.js?v=20261126-p24-production-v1"></script>
-<script type="module" src="order-form.mjs?v=20261217-measurement-examples"></script>
+<script type="module" src="order-form.mjs?v=20261218-base-examples"></script>
 
   <!-- CONTACT / SOCIAL -->
   <section id="kontakt">
