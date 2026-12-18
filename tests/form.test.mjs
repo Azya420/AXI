@@ -700,7 +700,7 @@ test('even one figurine cannot fall back to an old Payment Link when the endpoin
 });
 
 
-test('base tips match the three options and open independently of the height guide on each project', () => {
+test('base tips show the two available bases and open independently of the height guide on each project', () => {
   const s = setup(true);
   s.$('add-figurine-btn').click();
   for (const card of s.cards()) {
@@ -708,10 +708,11 @@ test('base tips match the three options and open independently of the height gui
     const guide = s.$(button.getAttribute('aria-describedby'));
     assert.ok(card.contains(guide));
     const select = card.querySelector('[data-field="base-style"]');
+    assert.deepEqual(Array.from(select.options, option => option.value), ['none', 'basic', 'decorated']);
     assert.deepEqual(Array.from(guide.children, el => el.textContent.trim().toLowerCase()),
-      Array.from(select.options, option => option.text.toLowerCase()));
+      Array.from(select.options, option => option.text.toLowerCase()).slice(1));
     assert.deepEqual(Array.from(guide.querySelectorAll('img'), img => decodeURIComponent(new URL(img.src).pathname)), [
-      '/preview/assets/Bez Podstawki.png', '/preview/assets/Standardowa Podstawka.png', '/preview/assets/Podstawka Aranżowana.png'
+      '/preview/assets/Standardowa Podstawka.png', '/preview/assets/Podstawka Aranżowana.png'
     ]);
     button.parentElement.dispatchEvent(Object.assign(new s.dom.window.Event('pointerenter'), { pointerType: 'mouse' }));
     assert.equal(button.getAttribute('aria-expanded'), 'true');
